@@ -195,16 +195,17 @@
   const WARM = 0xffc864, PURPLE = 0xb58cff;
   const SPEC = {
     home:   { tex: 'b_home', smoke: [[24, 31]], win: [[36, 73, 47, 84], [57, 73, 68, 84], [14, 104, 25, 115], [41, 104, 52, 115], [67, 104, 78, 115]] },
-    seedshop: { tex: 'b_seedshop', smoke: [[134, 6]], win: [[154, 106, 184, 116], [120, 180, 142, 202], [196, 180, 218, 202], [108, 240, 130, 262], [206, 240, 228, 262]] },
+    seedshop: { tex: 'b_seedshop', win: [[105, 65, 143, 91], [166, 150, 186, 170]], glow: [[80, 160, 30, WARM]] },   // tiệm hạt giống miền Tây (mekong_assets.js)
     homes:  { tex: 'v_homes', smoke: [[114, 22]], win: [[69, 68, 85, 86], [67, 116, 89, 138], [259, 72, 283, 94], [304, 122, 338, 152]] },
     food:   { tex: 'v_food', fire: [[130, 160, 20, 12], [128, 190, 22, 7]], glow: [[176, 200, 16, WARM]], steam: [[190, 168]] },
     decor:  { tex: 'v_decor', smoke: [[50, 57], [44, 6]], fire: [[40, 120, 20, 16]], win: [[82, 92, 90, 107], [180, 92, 191, 107]], glint: [[175, 138], [197, 132], [220, 140]] },
     school: { tex: 'v_school', win: [[60, 144, 78, 165], [133, 144, 151, 165], [100, 106, 120, 126, 0xbfffe9]], bell: [107, 46] },
     mill:   { tex: 'v_mill', win: [[111, 84, 131, 102]], wheel: [132, 157, 38], drip: [132, 203] },
     wizard: { tex: 'v_wizard', win: [[56, 98, 68, 115, PURPLE], [132, 160, 165, 184]], magic: [62, 8], glow: [[62, 107, 20, PURPLE]] },
+    fisherhouse: { tex: 'mk_fisher', win: [[48, 90, 78, 115], [133, 90, 160, 115]], glow: [[105, 112, 20, 0xff9a3c]], ripple: [100, 166] },   // nhà sàn ngư dân (Hồ Trăng)
     fisher: { tex: 'v_fisher', win: [[64, 66, 92, 88]], glow: [[179, 76, 14, 0xff9a3c]], ripple: [160, 184] },
     observatory: { tex: 'v_observatory', win: [[88, 118, 96, 128, 0xbfe3ff]], glint: [[152, 28]], stars: [40, -14, 110, 20] },
-    dinh:   { tex: 'b_dinh', win: [[118, 66, 138, 95], [156, 66, 178, 95], [40, 132, 62, 159], [234, 132, 256, 159]], glow: [[150, 196, 26, WARM]] },
+    dinh:   { tex: 'b_dinh', win: [[56, 150, 83, 170], [215, 150, 241, 170], [285, 147, 300, 168]], glow: [[149, 170, 38, WARM]] },   // Đình làng miền Tây đã chỉnh màu (đã phóng 1.5x trong asset)
     well:   { tex: 'b_well', leaves: [20, 12, 90, 40] }
   };
 

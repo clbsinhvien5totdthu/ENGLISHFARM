@@ -14,38 +14,40 @@
 <link rel="stylesheet" href="ui/pixel_ui.css?v=20261102">
 <link rel="stylesheet" href="ui/inventory.css?v=20261102">
 <link rel="stylesheet" href="ui/mobile.css?v=20261102">
-<link rel="stylesheet" href="ui/stardew_hud.css?v=20261103">
+<link rel="stylesheet" href="ui/hud.css?v=20261205">
 </head>
 <body>
 <!-- Toàn bộ game nằm trong #farm-app: có thể copy khối này vào bất kỳ trang nào -->
 <div id="farm-app">
   <header id="hud">
-    <div id="stats"><span id="day"></span><span id="coins"></span><span id="lvl"></span></div>
-    <div id="meters">
-      <div class="meter" title="Stamina (thể lực)">
-        <span>⚡</span><div class="track"><i id="stFill"></i></div><b id="stTxt"></b>
-      </div>
-      <div class="meter xp" title="Kinh nghiệm (EXP)">
-        <span>🎓</span><div class="track"><i id="xpFill"></i></div><b id="xpTxt"></b>
+    <div id="hudL">
+      <div id="portrait" title="Nhân vật của bạn"><canvas id="ptCv" width="89" height="88"></canvas><div class="ring px"></div><div id="lvBadge"></div></div>
+      <div class="pill px" id="pDay" title="Ngày và giờ"><span id="day"></span></div>
+      <div class="pill px" id="pMoney" title="Tiền"><span id="coins"></span></div>
+      <div class="pill px" id="pLvl" title="Cấp độ"><span id="lvl"></span></div>
+      <div class="hbar px" id="bSt" title="Stamina (thể lực)"><div class="tr"><i id="stFill"></i></div><b id="stTxt"></b></div>
+      <div class="hbar px" id="bXp" title="Kinh nghiệm (EXP)"><div class="tr"><i id="xpFill"></i></div><b id="xpTxt"></b></div>
+      <div id="skybox" aria-label="Thời tiết và buổi trong ngày">
+        <span class="pxbox" id="wxBox" title="Thời tiết"><canvas width="16" height="16"></canvas></span>
+        <span class="pxbox" id="todBox" title="Buổi trong ngày"><canvas width="16" height="16"></canvas></span>
       </div>
     </div>
-    <div id="skybox" aria-label="Thời tiết và buổi trong ngày">
-      <span class="pxbox" id="wxBox" title="Thời tiết"><canvas width="16" height="16"></canvas></span>
-      <span class="pxbox" id="todBox" title="Buổi trong ngày"><canvas width="16" height="16"></canvas></span>
-    </div>
-    <div id="seeds" aria-label="Chọn hạt giống"></div>
+    <nav id="hudR" aria-label="Menu">
+      <button id="bagBtn" class="hb" type="button" title="Túi đồ (phím B)" aria-label="Túi đồ"></button>
+      <button id="mapBtn" class="hb" type="button" title="Bản đồ thế giới (phím M: bản đồ nhỏ)" aria-label="Bản đồ"></button>
+      <button id="journalBtn" class="hb" type="button" title="Nhật ký của Grandpa (phím J)" aria-label="Nhật ký"></button>
+      <button id="quitBtn" class="hb" type="button" title="Menu · lưu · thoát (phím Esc)" aria-label="Menu và thoát"></button>
+    </nav>
+    <!-- nút cũ giữ lại (ẩn) để game.js và menu Esc dùng lại -->
     <div id="menu">
-    <button id="bagBtn" type="button" title="Túi đồ (phím B)">🎒 Túi</button>
-    <button id="questBtn" type="button" title="Nhiệm vụ (phím Q)">📜 Nhiệm vụ</button>
-    <button id="mapBtn" type="button" title="Bản đồ thế giới">🗺️ Bản đồ</button>
-    <button id="bookBtn" type="button">📖 Sổ từ</button>
-    <button id="journalBtn" type="button" title="Nhật ký của Grandpa (phím J)">📔 Nhật ký</button>
-    <button id="sndBtn" type="button" title="Bật / tắt âm thanh" aria-label="Bật tắt âm thanh">🔊</button>
-    <button id="fsBtn" type="button" title="Toàn màn hình">⛶ Toàn màn hình</button>
+      <button id="questBtn" type="button">📜 Nhiệm vụ</button>
+      <button id="bookBtn" type="button">📖 Sổ từ</button>
+      <button id="sndBtn" type="button" aria-label="Bật tắt âm thanh">🔊</button>
+      <button id="fsBtn" type="button">⛶ Toàn màn hình</button>
     </div>
     <button id="menuBtn" type="button" aria-label="Menu">☰</button>
   </header>
-  <div id="game-container"><canvas id="fx"></canvas><canvas id="minimap" width="176" height="138" title="Bản đồ nhỏ — bấm hoặc phím M để phóng to"></canvas>
+  <div id="game-container"><canvas id="fx"></canvas><div id="seeds" aria-label="Chọn hạt giống"></div><canvas id="minimap" width="176" height="138" title="Bản đồ nhỏ — bấm hoặc phím M để phóng to"></canvas>
     <div id="pad" hidden><div id="padBase"><i id="padKnob"></i></div></div>
     <button id="seedBtn" type="button" aria-label="Đổi hạt giống">🌱</button>
     <div id="actWrap" hidden><span id="actLbl"></span><div id="actRound" role="button" aria-label="Hành động">E</div></div>
@@ -81,12 +83,13 @@
 <script src="systems/story_system.js?v=20261102"></script>
 <script src="systems/review_system.js?v=20261102"></script>
 <script src="systems/save_system.js?v=20261102"></script>
-<script src="ui/character_creator.js?v=20261102"></script>
+<script src="ui/character_creator.js?v=20261205"></script>
 <script src="ui/pixel_ui.js?v=20261102"></script>
 <script src="ui/inventory_ui.js?v=20261102"></script>
 <script src="ui/dialogue_ui.js?v=20261102"></script>
 <script src="ui/vocabulary_book.js?v=20261102"></script>
 <script src="assets.js?v=20261102"></script>
+<script src="hero_assets.js?v=20261205"></script>
 <script src="ui_assets.js?v=20261102"></script>
 <script src="inventory_assets.js?v=20261102"></script>
 <script src="house_assets.js?v=20261102"></script>
@@ -94,6 +97,7 @@
 <script src="nature_assets.js?v=20261102"></script>
 <script src="animals_assets.js?v=20261102"></script>
 <script src="town_assets.js?v=20261102"></script>
+<script src="mekong_assets.js?v=20261205"></script>
 <script src="village_assets.js?v=20261102"></script>
 <script src="tramchim_assets.js?v=20261102"></script>
 <script src="guild_assets.js?v=20261102"></script>
@@ -101,6 +105,6 @@
 <script src="systems/anim_system.js?v=20261102"></script>
 <script src="systems/tramchim_audio.js?v=20261102"></script>
 <script src="systems/tramchim_cine.js?v=20261102"></script>
-<script src="game.js?v=20261103a"></script>
+<script src="game.js?v=20261205"></script>
 </body>
 </html>

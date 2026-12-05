@@ -6,7 +6,7 @@ EF.CHAR = {
   // màu = [tên, hue(độ) | null = giữ nguyên, ghi chú]
   outfit: [ ['Xanh dương (gốc)', null], ['Đỏ', 355], ['Cam', 22], ['Vàng', 48], ['Xanh lá', 125], ['Xanh ngọc', 175], ['Tím', 275], ['Hồng', 325] ],
   hat:    [ ['Rơm (gốc)', null], ['Trắng kem', 'cream'], ['Đỏ', 355], ['Xanh dương', 215], ['Xanh lá', 120] ],
-  hair:   [ ['Đen (gốc)', null], ['Nâu', [92, 58, 34]], ['Nâu hạt dẻ', [128, 72, 38]], ['Vàng', [214, 170, 70]], ['Đỏ gừng', [176, 70, 36]], ['Xám bạc', [150, 150, 158]], ['Xanh đêm', [40, 52, 120]] ],
+  hair:   [ ['Nâu đậm (gốc)', null], ['Đen', [38, 32, 40]], ['Nâu', [92, 58, 34]], ['Nâu hạt dẻ', [128, 72, 38]], ['Vàng', [214, 170, 70]], ['Đỏ gừng', [176, 70, 36]], ['Xám bạc', [150, 150, 158]], ['Xanh đêm', [40, 52, 120]] ],
   acc:    [ { id:'glasses', label:'👓 Kính' }, { id:'scarf', label:'🧣 Khăn' } ],
   def: { name:'Gardener', pronouns:'they', outfit:0, hat:0, hair:0, acc:[] }
 };

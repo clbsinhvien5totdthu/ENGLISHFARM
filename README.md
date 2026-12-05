@@ -69,3 +69,22 @@ ui/        character_creator · dialogue_ui · vocabulary_book (Sổ Vườn T�
 - 3 bảng thông tin dọc đường (E: đọc, +4 EXP lần đầu). Quầy hướng dẫn + bảng vẽ bằng pxl (`kiosk`, `infoboard` trong tc_things.px.js).
 - Đồ hoạ thêm: bóng phản chiếu cây/chòi/cọc trên mặt nước, gợn sóng khi lội, dây thừng lan can dọc ván gỗ, bãi bùn khô nứt mịn hơn, vườn hoa dại ở cổng.
 - Số liệu lịch sử (1985, 1986, 1991, 29/12/1998 QĐ 253/1998/QĐ-TTg, Ramsar 22/5/2012, số sếu 1.052 → 9 → 0) lấy từ báo/ban quản lý VQG; nếu có số mới hơn, sửa trong `TC_TOUR`.
+
+
+---
+## Từ 05/12/2026 — Nhân vật mới · HUD mới · Nhạc nền
+- **Nhân vật chính mới** (cậu bé tóc nâu + balo): nguồn `img/hero/` (`An_clean_v3.aseprite` = nhìn trước 6 khung, `left-right-an.gif` = ngang 9 khung, `back.gif` = nhìn sau 7 khung). `python3 tools/pack_hero.py` ghép thành `img/hero/sheet.png` (9 cột x 3 hàng, khung 48x64) và ghi `hero_assets.js` (ghi đè `ASSETS.hero`, thêm `ASSET_META.heroCols/heroAnim`). Hoạt ảnh đi bộ dùng đủ số khung từng hướng; khung "đứng thẳng" (`stand`) khai báo trong `heroAnim` để nhân vật dừng đúng nhịp chân. Hàng ngang đã lật sang nhìn TRÁI (game tự lật khi đi phải). Vùng va chạm/gốc sprite chỉnh trong `Base.boot` (setOrigin .5,.81 · body 16x12 offset 16,48).
+- **Tạo nhân vật**: sprite mới không có mũ nên bỏ mục Mũ/Phụ kiện; vẫn đổi được màu tóc và áo (nhận diện cụm tóc theo màu nâu sẫm + kích thước cụm, nên mắt giữ nguyên). Muốn thêm mũ/kính phải vẽ lớp riêng cho 22 khung.
+- **HUD mới** (lớp phủ trên khung game, không còn thanh gỗ): ảnh nguồn `img/hud/full_source.png` → `python3 tools/pack_hud.py` cắt ra `img/hud/*.png` (chữ cứng DAY/MONEY/LEVEL, tên thanh, "LV 10" đã xóa để game vẽ số thật bằng VT323). Bố cục + kích thước ở `ui/hud.css` (biến `--u` = hệ số phóng: 2 / 1.5 / 1 theo cỡ màn hình). Chân dung trong khung tròn vẽ từ sprite đã tùy chỉnh (`drawPortrait` trong game.js).
+- **Nút**: INVENTORY (phím B) · MAP · DIARY (phím J) · QUIT = menu tạm dừng (cũng mở bằng Esc): tiếp tục, nhiệm vụ, sổ từ, bật/tắt âm thanh, bật/tắt nhạc nền, toàn màn hình, lưu & thoát. Hạt giống chuyển xuống thanh nhanh giữa đáy khung game. Các nút cũ (Nhiệm vụ, Sổ từ, âm thanh, toàn màn hình) vẫn nằm trong DOM (ẩn) để game.js và menu dùng lại.
+- **Nhạc nền**: `audio/dong_song_anh_sang.mp3` ("Dòng Sông Ánh Sáng"), lặp vô hạn, âm lượng `BGM.vol` (.45) trong game.js; bắt đầu sau lần chạm/bấm phím đầu tiên (luật trình duyệt), tạm dừng khi chuyển tab; bật/tắt riêng bằng `efMusic` trong localStorage. Nhạc tổng hợp cũ (`musicStep`, kể cả sáo trúc Tràm Chim) không còn chạy; tiếng môi trường và hiệu ứng vẫn giữ.
+- Sửa: `activeScene()` không còn báo lỗi trước khi game khởi tạo; `index.html` bỏ link tới `ui/stardew_hud.css` (file không tồn tại).
+
+
+---
+## Từ 05/12/2026 — Bộ pixel-art miền Tây (mekong_assets.js)
+Nguồn PNG: `img/mekong/` → chạy `python tools/pack_mekong.py` để ghi lại `mekong_assets.js` (nạp trong index.html, sau town_assets.js).
+- **Tiệm hạt giống** (Thị trấn): `seedshop.png` (nhà xanh ngọc, mái ngói gỗ) thay Plant Workshop cũ; dời sang x=172 để cửa thẳng lối đi. Vào trong vẫn là cảnh Workshop. Đèn cửa sổ ban đêm: SPEC `seedshop` trong systems/anim_system.js.
+- **Nhà sàn ngư dân + ghe** (Hồ Trăng): `fisherhouse.png` thay chòi câu cũ, `boat_sheet.png` (lấy chiếc ghe lớn nhất) đậu trước thang nhà. Ghe nhấp nhô nhẹ (~1.5px) + nghiêng rất nhẹ, bóng nước co giãn, gợn sóng quanh thân, lấp lánh mặt nước, dây neo nối cột nhà → mũi ghe (code trong Lake.create / Lake.update).
+- **Bụi chuối** (`banana.png`, 3 cỡ): `Base.bananas(n, seed, ok, cells, box)` tự rải ở chỗ trống, không đè đường / công trình / cây / NPC / lối ra. Đã rải ở Nông trại (8), Thị trấn (10), Hồ Trăng (8). Muốn thêm/bớt: đổi số `n` ở các lời gọi `this.bananas(...)`.
+- **Đình làng**: `dinh_original.png` được chỉnh màu trong pack_mekong.py (viền đen → nâu đậm #2e201a như nhà Tiny Village, gỗ sáng ấm hơn, ngói cam đất nung dịu hơn) và phóng 1.5x. Hàng đèn lồng sau cốt truyện dời xuống mép mái hiên mới. Cảnh trong Đình không đổi.

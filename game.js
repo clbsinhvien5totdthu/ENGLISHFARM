@@ -116,6 +116,7 @@ const SLOTS = [ // vị trí đặt đồ trong nhà (px của phòng đã phón
 ];
 // Lưới đi được của room.png (17x13 ô, mỗi ô 16px x3 = 48px). '.' = sàn trống, '#' = tường/đồ. Hàng 12 là cửa ra.
 const NPC_SC = 1.5;                // NPC 32px phóng lên cho cân với nhân vật chính
+const HA = window.ASSET_META.heroAnim;   // hoạt ảnh đi bộ 3 hướng của nhân vật chính (hero_assets.js)
 const HOME_HERO = 1.5; // hệ số phóng nhân vật khi ở trong nhà
 const HOME_T = 48, HOME_GRID = [
   '#################', '#################', '#################', '#################',
@@ -456,7 +457,15 @@ function musicStep() {
   else if (mood === 'dusk') { tone(n, 1.9, 'sine', .02, 0, 0, .5); tone(n * 2, .8, 'sine', .007, 0, 0, .5); }
   else { tone(n, .9, 'triangle', .022, 0, 0, .3); if (r < .5) tone(n, .7, 'triangle', .008, .28, 0, .3); }
 }
-function startMusic() { if (!musicT) musicStep(); }
+// ====== NHẠC NỀN: "Dòng Sông Ánh Sáng" (audio/dong_song_anh_sang.mp3), lặp vô hạn; thay nhạc tổng hợp cũ (musicStep) ======
+const BGM = { a:null, vol:.45, on:(() => { try { return localStorage.getItem('efMusic') !== '0'; } catch (e) { return true; } })() };
+function bgmSync() {
+  const want = AU.on && BGM.on && !document.hidden;
+  if (!BGM.a) { if (!want) return; const a = new Audio('audio/dong_song_anh_sang.mp3'); a.loop = true; a.preload = 'auto'; a.volume = BGM.vol; BGM.a = a; }
+  if (want) { const p = BGM.a.play(); if (p && p.catch) p.catch(() => {}); } else BGM.a.pause();
+}
+document.addEventListener('visibilitychange', bgmSync);
+function startMusic() { bgmSync(); }
 
 function modal(title, html, btns, keep, who) {
   const card = $('.card'), top = keep ? card.scrollTop : 0;
@@ -513,13 +522,14 @@ function newDay() {
 }
 
 function dayText() {
-  const d = $('#day'); d.textContent = (clk >= 1080 ? '🌙 Ngày ' : '🌤 Ngày ') + S.day + ' · ' + hhmm(clk);
+  const d = $('#day'); d.innerHTML = '<b>' + (clk >= 1080 ? '☾ ' : '') + 'Ngày ' + S.day + '</b><i>' + hhmm(clk) + '</i>';
   d.classList.toggle('late', clk >= 1320); skyIcons();
 }
 function hud() {
   dayText(); storyCheck();
-  $('#coins').textContent = '🪙 ' + S.coins;
-  $('#lvl').textContent = '⭐ Lv ' + S.lvl;
+  $('#coins').textContent = S.coins;
+  $('#lvl').textContent = 'Lv ' + S.lvl;
+  $('#lvBadge').innerHTML = '<i>LV</i>' + S.lvl;
   const mx = maxSt(), need = expNeed(S.lvl);
   $('#stFill').style.width = Math.max(0, S.stamina / mx * 100) + '%';
   $('#stFill').classList.toggle('low', S.stamina / mx < .25);
@@ -1079,7 +1089,7 @@ function makeTextures(sc) {
 
 // ====== CẢNH CƠ SỞ: di chuyển, thời gian, tương tác dùng chung ======
 const INDOOR = k => k === 'Home' || k === 'Workshop' || k === 'Guild';   // cảnh trong nhà: không thời tiết, không minimap, không chim
-const activeScene = () => game.scene.getScenes(true)[0];
+const activeScene = () => game && game.scene ? game.scene.getScenes(true)[0] : undefined;
 class Base extends Phaser.Scene {
   init(data) { this.from = data && data.from; this.leaving = false; this.target = null; }
 
@@ -1089,8 +1099,8 @@ class Base extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, W, H);
     this.add.tileSprite(0, 0, W, H, 'grass').setOrigin(0).setDepth(-1);
     this.solids = this.physics.add.staticGroup();
-    this.player = this.physics.add.sprite(px, py, 'hero', 0).setOrigin(.5, .78).setCollideWorldBounds(true);
-    this.player.body.setSize(16, 12).setOffset(12, 40); // chỉ va chạm ở bàn chân
+    this.player = this.physics.add.sprite(px, py, 'hero', 0).setOrigin(.5, .81).setCollideWorldBounds(true);
+    this.player.body.setSize(16, 12).setOffset(16, 48); // chỉ va chạm ở bàn chân
     this.face = 'down';
     this.shadow = this.add.image(0, 0, 'shadow').setDepth(.5);
     EF_ANIM.heroAttach(this);   // nhân vật chính hoạt ảnh (nhún, thở, bụi chân…)
@@ -1276,14 +1286,14 @@ class Base extends Phaser.Scene {
       if (this.face === 'side') p.setFlipX(vx > 0);
     }
     if (this.face !== 'side') p.setFlipX(false);
-    const idle = { down:0, up:4, side:8 }[this.face];
+    const ha = HA[this.face], idle = ha.row * window.ASSET_META.heroCols + ha.idle;
     if (moving || real > 12) {
       p.anims.play('walk-' + this.face, true);
       p.anims.timeScale = Math.max(.55, Math.min(1.15, real / SPEED));   // nhịp chân bám theo vận tốc thật
     } else if (p.anims.isPlaying) {
       // vừa dừng: để chân bước nốt tới khung "đứng thẳng" (khung 1 hoặc 3 của chu kỳ) rồi mới về dáng đứng → không giật khung
-      const ci = p.anims.currentFrame ? p.anims.currentFrame.index : 1;
-      if (ci === 1 || ci === 3) { p.anims.stop(); p.anims.timeScale = 1; p.setFrame(idle); }
+      const ci = (p.anims.currentFrame ? p.anims.currentFrame.index : 1) - 1;   // 0-based trong chu kỳ; ha.stand = các khung "đứng thẳng"
+      if (ha.stand.indexOf(ci) >= 0) { p.anims.stop(); p.anims.timeScale = 1; p.setFrame(idle); }
     } else p.setFrame(idle);
   }
 
@@ -1307,6 +1317,23 @@ class Base extends Phaser.Scene {
         const n = (rnd() < .55 ? 1 : 0) + (rnd() < .2 ? 1 : 0);
         for (let k = 0; k < n; k++) rt.drawFrame('gdet', 'd' + GROUND_TUFTS[Math.floor(rnd() * GROUND_TUFTS.length)], cx * T + GROUND_SCALE * Math.floor(rnd() * ((T - GS) / GROUND_SCALE + 1)), cy * T + GROUND_SCALE * Math.floor(rnd() * ((T - GS) / GROUND_SCALE + 1)));
       }
+    }
+  }
+  // bụi chuối miền Tây: rải ở chỗ trống — không đè đường (cells), công trình (mm.r), cây / NPC / vật thể khác; chỉ gốc chuối là vật cản nhỏ
+  bananas(n, seed, ok, cells, box) {
+    if (!this.textures.exists('mk_banana')) return;
+    const rnd = this.rng(seed), kinds = [['mk_bananaS', 36], ['mk_bananaM', 50], ['mk_banana', 66], ['mk_bananaM', 50], ['mk_bananaS', 36]];
+    const objs = this.children.list.filter(o => (o.type === 'Image' || o.type === 'Sprite' || o.type === 'Text') && o.depth > 1 && o.displayWidth < 700), put = [];
+    for (let k = 0, tries = 0; k < n && tries < n * 120; tries++) {
+      const B = box || [50, 150, this.W - 50, this.H - 30], x = B[0] + rnd() * (B[2] - B[0]), y = B[1] + rnd() * (B[3] - B[1]), kd = kinds[Math.floor(rnd() * kinds.length)], hw = kd[1];
+      if (!ok(x, y)) continue;
+      const fx = x - hw, fy = y - 44, fw = hw * 2, fh = 50;
+      if (put.some(q => Math.abs(q[0] - x) < 150 && Math.abs(q[1] - y) < 90)) continue;
+      if (cells) { let bad = false; for (let cx = Math.floor(fx / 64); cx <= Math.floor((fx + fw) / 64) && !bad; cx++) for (let cy = Math.floor(fy / 64); cy <= Math.floor((fy + fh) / 64); cy++) if (cells.has(cx + ',' + cy)) { bad = true; break; } if (bad) continue; }
+      if (this.mm.r.some(r => fx < r[0] + r[2] && fx + fw > r[0] && fy < r[1] + r[3] && fy + fh > r[1])) continue;
+      if (objs.some(o => { const b = o.getBounds(); return fx < b.right && fx + fw > b.x && fy < b.bottom && fy + fh > b.y; })) continue;
+      if (this.mm.exits.some(r => fx < r[0] + r[2] + 40 && fx + fw > r[0] - 40 && fy < r[1] + r[3] + 40 && fy + fh > r[1] - 40)) continue;
+      this.add.image(x, y, kd[0]).setOrigin(.5, 1).setDepth(y); this.block(x - 12, y - 12, 24, 12); put.push([x, y]); k++;
     }
   }
   // rải bụi cỏ / bụi hoa trang trí (ok(x,y) = chỗ được phép đặt)
@@ -1385,6 +1412,7 @@ const GS = 16 * GROUND_SCALE;                   // kích thước 1 cụm cỏ s
 const TC = window.TRAMCHIM || { tiles:{}, objs:{}, chars:{} };
 if (window.EF && EF.Pixel && TC.chars && TC.chars.guide_portrait) EF.Pixel.custom.guide = TC.chars.guide_portrait;   // Chú Tư: chân dung trong hộp thoại   // tramchim_assets.js (tools/pack_tramchim.py): ô nền + vật thể Vườn quốc gia Tràm Chim
 const VIL = window.VILLAGE || {};                 // village_assets.js (tools/pack_village.py): nhà Tiny Top-Down Village (mill, school, observatory, fisher, stable, wizard)
+const MK = window.MEKONG || null;               // mekong_assets.js (tools/pack_mekong.py): tiệm hạt giống, nhà sàn ngư dân, ghe, bụi chuối, Đình làng miền Tây
 const GLD = window.GUILD || null;                // guild_assets.js (tools/pack_guild.py): phòng trong Đình làng
 const NAT = window.NATURE || { trees:{}, decor:{} }; // nature_assets.js (tools/pack_nature.py): cây có hoạt ảnh + bụi/đá/nấm...
 class Boot extends Phaser.Scene {
@@ -1396,7 +1424,7 @@ class Boot extends Phaser.Scene {
     ['bridge', 'pier'].forEach(k => { if (IMG['t_' + k]) T.addImage('t_' + k, IMG['t_' + k]); });
     Object.keys(TW.npc).forEach(k => { if (IMG['n_' + k] && !T.exists(k)) T.addImage(k, IMG['n_' + k]); }); // dân làng Craftpix thay người vẽ bằng code
     T.addSpriteSheet('crops', IMG.crops, { frameWidth:M.cropW, frameHeight:M.cropH });   // mỗi cây 3 khung: cây con / đang lớn / chín
-    T.addSpriteSheet('hero',  IMG.hero,  { frameWidth:M.hero[0], frameHeight:M.hero[1] });     // hàng 1 đi xuống · hàng 2 đi lên · hàng 3 đi ngang
+    T.addSpriteSheet('hero',  IMG.hero,  { frameWidth:M.hero[0], frameHeight:M.hero[1] });     // hero_assets.js: 9 cột x 3 hàng · hàng 0 đi xuống · hàng 1 đi lên · hàng 2 đi ngang (xem ASSET_META.heroAnim)
     // cụm cỏ 16px từ ground_grass_details.png, phóng 3x không làm mờ (giống tỉ lệ room.png)
     if (IMG.gdet && GROUND_TUFTS.length) { const w = IMG.gdet.width * GROUND_SCALE, h = IMG.gdet.height * GROUND_SCALE, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
       const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false; cx.drawImage(IMG.gdet, 0, 0, w, h);
@@ -1416,6 +1444,7 @@ class Boot extends Phaser.Scene {
       } });
     Object.keys(window.ASSETS.bld || {}).forEach(k => { if (IMG['b_' + k]) T.addImage('b_' + k, IMG['b_' + k]); }); // công trình pixel-art
     Object.keys(VIL).forEach(k => { if (IMG['v_' + k]) T.addImage('v_' + k, IMG['v_' + k]); });   // nhà Tiny Village
+    ['fisher', 'boat', 'banana', 'bananaM', 'bananaS'].forEach(k => { if (IMG['mk_' + k]) T.addImage('mk_' + k, IMG['mk_' + k]); });   // miền Tây: nhà sàn, ghe, bụi chuối
     if (IMG.guildroom) T.addImage('guildroom', IMG.guildroom);
     ['tiles', 'objs', 'chars'].forEach(g => Object.keys(TC[g] || {}).forEach(k => { if (IMG['tc_' + k]) T.addImage('tc_' + k, IMG['tc_' + k]); }));   // Tràm Chim
     // sprite trùng tên texture vẽ-bằng-code → thay thế luôn (makeTextures bỏ qua key đã có)
@@ -1423,8 +1452,8 @@ class Boot extends Phaser.Scene {
     T.addImage('room', IMG.room); T.addSpriteSheet('smoke', IMG.smoke, { frameWidth:48, frameHeight:48 }); // trong nhà + khói ống khói (6 khung)
     this.anims.create({ key:'smoke', frames:this.anims.generateFrameNumbers('smoke', { start:0, end:5 }), frameRate:6, repeat:-1 });
     window.ASSET_META.crops.forEach(id => T.addImage('ic_' + id, IMG['ic_' + id])); T.addImage('shopimg', IMG.shop); T.addImage('bushG', IMG.bushG); T.addImage('bushF', IMG.bushF);
-    [['down', 0], ['up', 4], ['side', 8]].forEach(([k, st]) => this.anims.create({
-      key:'walk-' + k, frames:this.anims.generateFrameNumbers('hero', { start:st, end:st + 3 }), frameRate:10, repeat:-1 }));
+    Object.keys(HA).forEach(k => { const a = HA[k], st = a.row * M.heroCols; this.anims.create({
+      key:'walk-' + k, frames:this.anims.generateFrameNumbers('hero', { start:st, end:st + a.n - 1 }), frameRate:a.fps, repeat:-1 }); });
     this.scene.start('Farm');
   }
 }
@@ -1529,6 +1558,8 @@ class Farm extends Base {
     });
     this.pv.forEach((_, i) => this.paint(i));
     this.mark = this.add.rectangle(0, 0, 62, 62).setStrokeStyle(3, 0xffffff).setVisible(false).setDepth(3);
+    // bụi chuối miền Tây quanh nông trại (tránh ruộng, đường, nhà, chuồng, ao, lối ra)
+    this.bananas(8, 61, (x, y) => !(x > 440 && x < 880 && y > 230 && y < 540) && !(x < 340 && y < 300) && !(x > 880 && x < 1200 && y > 330 && y < 560) && !(x > 900 && x < 1130 && y > 690 && y < 880) && !(x < 340 && y > 360 && y < 520), cells);
 
     hud();
     const showWelcome = () => modal('English Farm 🌱',
@@ -1680,7 +1711,7 @@ class Town extends Base {
       EF_ANIM.building(this, key, s);
       return s;
     };
-    this.shopB  = bldg('seedshop', 220, 320, 60, .75);   // Plant Workshop (xưởng bán cây giống)
+    this.shopB  = bldg('seedshop', MK ? 172 : 220, 320, 60, .75);   // tiệm hạt giống miền Tây (mekong_assets.js; cửa chính thẳng lối đi x≈224)
     this.homesB = bldg('homes', 575, 284, 50, .82);      // nhà dân (2 căn)
     this.foodB  = bldg('food', 466, 604, 50, .8);        // quầy đồ ăn
     this.decorB = bldg('decor', 880, 284, 50, .8);       // tiệm nội thất / trang trí
@@ -1689,7 +1720,7 @@ class Town extends Base {
     this.mm.exits.push([0, 0, 8, H]);
     if (S.story.ch >= 5) { // sau cốt truyện: đèn lồng sáng quanh Đình làng
       for (let i = 0; i < 8; i++) {
-        const x = 896 + i * 18, y = 384 + Math.sin(i * 1.3) * 4;   // dọc xà ngang mặt tiền Đình mới
+        const x = MK ? 830 + i * 34 : 896 + i * 18, y = (MK ? 506 : 384) + Math.sin(i * 1.3) * 4;   // dọc mép mái hiên phía trước Đình
         const glow = this.add.circle(x, y, 12, 0xffc94a, .28).setDepth(1600), lamp = this.add.circle(x, y, 5, 0xff5a36).setDepth(1601).setStrokeStyle(1, 0xffe08a);
         this.tweens.add({ targets: [glow, lamp], alpha: { from: .55, to: 1 }, yoyo: true, repeat: -1, duration: 700 + i * 90 });
       }
@@ -1813,6 +1844,9 @@ class Town extends Base {
     this.addAnimal('piglet', 160, 430, [100, 360, 170, 140]);
     this.addAnimal('calf', 1450, 700, [1340, 520, 380, 500]); this.addAnimal('bull', 1620, 860, [1340, 520, 380, 500]);
     this.addAnimal('sheep', 1400, 900, [1340, 520, 380, 500]); this.addAnimal('sheep', 1560, 640, [1340, 520, 380, 500]); this.addAnimal('lamb', 1660, 760, [1340, 520, 380, 500]);
+
+    // bụi chuối miền Tây: dọc bờ sông, cạnh nhà, sân sau (không đè đường / công trình)
+    this.bananas(10, 77, (x, y) => (x < 1120 || x > 1340) && !(x < 160 && y > 280 && y < 440), cells);
 
     // vùng bấm E: từ lưng chừng công trình xuống ~60px phía trước cửa
     const zn = im => { const r = im.getBounds(); return new Phaser.Geom.Rectangle(r.x - 24, r.bottom - 90, r.width + 48, 150); };
@@ -2494,7 +2528,24 @@ class Lake extends Base {
     this.solids.refresh();
     this.physics.add.collider(this.player, this.solids);
     this.scatter(26, 41, (x, y) => !(x > 140 && x < 1140 && y > 280 && y < 760) && !(x > 540 && x < 740 && y < 300));
-    this.vb('fisher', 960, 330, 34, .75, '#8a5e34');   // chòi câu cá (Tiny Village)
+    if (this.textures.exists('mk_fisher') && this.textures.exists('mk_boat')) {
+      // nhà sàn ngư dân (miền Tây): sàn nhà vắt ra mặt nước, chân cột cắm xuống hồ; ghe đậu ngay trước thang, bập bềnh nhẹ + buộc dây vào cột nhà
+      const hx = 960, hb = 352;
+      this.fisherB = this.add.image(hx, hb, 'mk_fisher').setOrigin(.5, 1).setDepth(hb);
+      this.block(hx - 82, 268, 164, 36); this.mm.r.push([hx - 96, hb - 173, 192, 173, '#8a5e34']);
+      EF_ANIM.building(this, 'fisherhouse', this.fisherB);
+      this.boatShadow = this.add.ellipse(962, 444, 232, 12, 0x12304a, .34).setDepth(.5);
+      this.boat = this.add.image(962, 446, 'mk_boat').setOrigin(.5, 1).setDepth(446);
+      this.rope = this.add.graphics().setDepth(400);
+      this.time.addEvent({ delay: 560, loop: true, callback: () => {   // gợn sóng quanh thân ghe
+        const x = this.boat.x + (Math.random() - .5) * 220, y = this.boat.y - 2 + Math.random() * 3;
+        const e = this.add.ellipse(x, y, 18, 4).setStrokeStyle(1, 0xe4f3ff, .55).setDepth(.55);
+        this.tweens.add({ targets: e, scaleX: 2.3, scaleY: 1.7, alpha: 0, duration: 1600, ease: 'Sine.Out', onComplete: () => e.destroy() }); } });
+      this.time.addEvent({ delay: 330, loop: true, callback: () => {   // lấp lánh trên mặt nước
+        const x = 770 + Math.random() * 380, y = 452 + Math.random() * 90;
+        const g = this.add.rectangle(x, y, 4, 1, 0xffffff, 0).setDepth(.55);
+        this.tweens.add({ targets: g, alpha: .75, yoyo: true, duration: 520, onComplete: () => g.destroy() }); } });
+    } else this.vb('fisher', 960, 330, 34, .75, '#8a5e34');   // chòi câu cá (Tiny Village) — dự phòng khi thiếu mekong_assets.js
     this.hai = this.npc('hai', 830, 285, 'Captain Hai ⚓');
     for (let i = 0; i < 3; i++) this.addAnimal('chick', 220 + i * 70, 170, [170, 70, 330, 150]);   // bờ tây-bắc (trước đây nằm giữa hồ)
     this.fishZone = new Phaser.Geom.Rectangle(150, 285, 980, 470);
@@ -2502,11 +2553,24 @@ class Lake extends Base {
     sg(640, 28, '↑ Nông trại'); sg(640, 255, '🎣 Hồ Trăng');
     this.mm.r.push([160, 300, 960, 440, '#3a86bf'], [608, 270, 64, 270, '#b9854f']);
     this.mm.exits.push([520, 0, 240, 8]);
+    this.bananas(2, 13, () => true, cells, [1075, 270, 1160, 296]);    // hai bên nhà sàn ngư dân
+    this.bananas(1, 17, () => true, cells, [710, 270, 790, 296]);
+    this.bananas(5, 29, (x, y) => !(x > 140 && x < 1140 && y > 270 && y < 780) && !(x > 520 && x < 760 && y < 330) && !(x > 780 && x < 1200 && y < 360), cells);
     hud();
     this.time.delayedCall(450, () => toast('Moon Lake 🎣 — đứng gần mặt nước và bấm E để câu cá!'));
   }
 
-  update(time, delta) { this.water.tilePositionX += delta * .01; this.water.tilePositionY += delta * .004; super.update(time, delta); }
+  update(time, delta) {
+    this.water.tilePositionX += delta * .01; this.water.tilePositionY += delta * .004;
+    if (this.boat) {   // ghe bập bềnh nhẹ: nhấp nhô ~1.5px + nghiêng rất nhẹ, bóng nước co giãn theo, dây neo nối cột nhà → mũi ghe
+      const t = time / 1000, b = this.boat;
+      b.y = 446 + Math.sin(t * 1.5) * 1.6; b.x = 962 + Math.sin(t * .7) * 1.2; b.rotation = Math.sin(t * 1.1) * .004;
+      this.boatShadow.setPosition(b.x, b.y - 2).setScale(1 + Math.sin(t * 1.5 + 1) * .02, 1);
+      const ax = 899, ay = 341, bx = b.x - 106, by = b.y - 58, g = this.rope; g.clear(); g.lineStyle(2, 0x6b4a2a, 1); g.beginPath(); g.moveTo(ax, ay);
+      for (let i = 1; i <= 8; i++) { const u = i / 8; g.lineTo(ax + (bx - ax) * u, ay + (by - ay) * u + Math.sin(u * Math.PI) * 7); } g.strokePath();
+    }
+    super.update(time, delta);
+  }
 
   edge() { if (this.player.y < 14 && this.player.x > 520 && this.player.x < 760) this.go('Farm'); }
 
@@ -2636,10 +2700,11 @@ const loadImg = (key, src) => new Promise(r => { const i = new Image(); i.onload
 Promise.all(['crops', 'hero', 'shop'].map(k => loadImg(k, window.ASSETS[k]))
   .concat([(document.fonts && document.fonts.load ? document.fonts.load('28px "VT323"').catch(() => 0) : Promise.resolve())])
   .concat(window.ASSET_META.crops.map(k => loadImg('ic_' + k, window.ASSETS.icons[k])))
-  .concat(Object.keys(window.ASSETS.bld || {}).map(k => loadImg('b_' + k, k === 'home' ? HOUSE.house : (k === 'dinh' && TW.dinh) || window.ASSETS.bld[k]))) // nhà chính: ảnh mới
+  .concat(Object.keys(window.ASSETS.bld || {}).map(k => loadImg('b_' + k, k === 'home' ? HOUSE.house : (MK && (k === 'dinh' || k === 'seedshop') && MK[k]) || (k === 'dinh' && TW.dinh) || window.ASSETS.bld[k]))) // nhà chính: ảnh mới · tiệm hạt giống + Đình làng: bộ miền Tây (mekong_assets.js)
   .concat(['room', 'smoke'].map(k => loadImg(k, HOUSE[k])))
   .concat(Object.keys(SPR).map(k => loadImg('s_' + k, SPR[k])))
   .concat([loadImg('road', GR.road)]).concat(GR.road2 ? [loadImg('road2', GR.road2)] : [])
+  .concat(MK ? ['fisher', 'boat', 'banana', 'bananaM', 'bananaS'].map(k => loadImg('mk_' + k, MK[k])) : [])
   .concat(Object.keys(VIL).map(k => loadImg('v_' + k, VIL[k].src))).concat(GLD ? [loadImg('guildroom', GLD.room)] : [])
   .concat(['tiles', 'objs', 'chars'].reduce((a, g) => a.concat(Object.keys(TC[g] || {}).map(k => loadImg('tc_' + k, TC[g][k]))), []))
   .concat(['bridge', 'pier'].filter(k => TW[k]).map(k => loadImg('t_' + k, TW[k])))
@@ -2651,23 +2716,44 @@ Promise.all(['crops', 'hero', 'shop'].map(k => loadImg(k, window.ASSETS[k]))
 
 // icon pixel-art cho thanh HUD (stamina, EXP, túi, bản đồ)
 function uiSkin() {
-  const ms = document.querySelectorAll('#farm-app .meter > span'), put = (el, k) => { if (el && SPR[k]) el.innerHTML = spImg(k, 20); };
-  put(ms[0], 'ui_bolt'); put(ms[1], 'ui_exp');
-  { const bi = SPR.inv_bag ? 'inv_bag' : 'ui_bag'; if (SPR[bi]) $('#bagBtn').innerHTML = spImg(bi, 20) + ' Túi'; }
-  if (SPR.ui_map) $('#mapBtn').innerHTML = spImg('ui_map', 20) + ' Bản đồ';
-  if (SPR.ui_book) $('#bookBtn').innerHTML = spImg('ui_book', 20) + ' Sổ từ';
-  if (SPR.ui_journal) $('#journalBtn').innerHTML = spImg('ui_journal', 20) + ' Nhật ký';
+  // nút HUD mới là ảnh nền (ui/hud.css) nên không đổi nội dung nút; chỉ vẽ chân dung + nhãn âm thanh
+  drawPortrait();
   sndLabel();
   storyCheck();
+}
+// chân dung trong khung tròn: đầu + thân trên của nhân vật đã tùy chỉnh (IMG.hero, khung đứng nhìn thẳng)
+function drawPortrait() {
+  const cv = $('#ptCv'), M = window.ASSET_META; if (!cv || !IMG.hero) return;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
+  g.save(); g.beginPath(); g.arc(44, 44, 32, 0, Math.PI * 2); g.clip();
+  const gr = g.createLinearGradient(0, 12, 0, 76); gr.addColorStop(0, '#8fd0e8'); gr.addColorStop(1, '#bfe6c0'); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height);
+  g.drawImage(IMG.hero, 0, 3, M.hero[0], M.hero[1] - 3, 44 - M.hero[0] / 2, 15, M.hero[0], M.hero[1] - 3);
+  g.restore();
+}
+// ====== MENU TẠM DỪNG (nút QUIT / phím Esc) ======
+function pauseMenu() {
+  if (open || CINE.on) return;
+  const fs = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+  const btns = [
+    { label:'Tiếp tục', cls:'ok', fn:closeModal },
+    { label:'📜 Nhiệm vụ', fn:() => { closeModal(); questLog(); } },
+    { label:'📖 Sổ từ', fn:() => { closeModal(); snd('page'); wordBook(); } },
+    { label:(AU.on ? '🔊 Tắt' : '🔇 Bật') + ' âm thanh', fn:() => { $('#sndBtn').click(); closeModal(); pauseMenu(); } },
+    { label:(BGM.on ? '🎵 Tắt' : '🎵 Bật') + ' nhạc nền', fn:() => { BGM.on = !BGM.on; try { localStorage.setItem('efMusic', BGM.on ? '1' : '0'); } catch (e) {} bgmSync(); closeModal(); pauseMenu(); } }
+  ];
+  if (fs) btns.push({ label:'⛶ Toàn màn hình', fn:() => { closeModal(); const f = $('#fsBtn'); if (f) f.click(); } });
+  btns.push({ label:'💾 Lưu & thoát', cls:'no', fn:() => { save(); modal('Đã lưu ✔', 'Tiến trình đã được lưu. Chơi tiếp hoặc tải lại trang để về màn hình đầu.', [{ label:'Chơi tiếp', cls:'ok', fn:closeModal }, { label:'Tải lại trang', fn:() => location.reload() }]); } });
+  modal('Menu ⏸', 'Game đang tạm dừng.', btns);
 }
 $('#journalBtn').onclick = () => { if (!open) { snd('page'); EF.UI.journal(); } };
 $('#bookBtn').onclick = () => { if (!open) { snd('page'); wordBook(); } };
 $('#bagBtn').onclick = () => { if (!open) bag(); };
 $('#questBtn').onclick = () => { if (!open) questLog(); };
 $('#mapBtn').onclick = () => { if (!open) worldMap(); };
+$('#quitBtn').onclick = () => { snd('click'); pauseMenu(); };
 $('#minimap').onclick = () => { MM.big = !MM.big; };
 const sndLabel = () => { const b = $('#sndBtn'), k = AU.on ? 'ui_sound' : 'ui_mute'; if (SPR[k]) b.innerHTML = spImg(k, 22); else b.textContent = AU.on ? '🔊' : '🔇'; };
-$('#sndBtn').onclick = () => { AU.on = !AU.on; try { localStorage.setItem('efSound', AU.on ? '1' : '0'); } catch (e) {} sndLabel(); if (AU.on) { snd('select'); startMusic(); } };
+$('#sndBtn').onclick = () => { AU.on = !AU.on; try { localStorage.setItem('efSound', AU.on ? '1' : '0'); } catch (e) {} sndLabel(); if (AU.on) snd('select'); bgmSync(); };
 sndLabel();
 // trình duyệt chỉ cho phát âm thanh sau lần tương tác đầu tiên
 const unlockAudio = () => { au(); startMusic(); };
@@ -2680,7 +2766,7 @@ document.addEventListener('visibilitychange', () => { if (!AU.c) return; try { d
 $('#seedBtn').onclick = () => { if (open) return; const o = owned(); if (!o.length) return; S.sel = o[(Math.max(0, o.indexOf(S.sel)) + 1) % o.length]; snd('select'); hud(); save(); };
 $('#actBtn').onclick = () => { const s = activeScene(); if (s && s.act) s.act(); };
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && open && !CINE.on) closeModal();
+  if (e.key === 'Escape' && !CINE.on) { if (open) closeModal(); else pauseMenu(); }
   const n = parseInt(e.key, 10), o = owned();
   if (!open && n >= 1 && n <= o.length) { S.sel = o[n - 1]; snd('select'); hud(); save(); }
   if (!open && (e.key === '[' || e.key === ']') && o.length) { const k = o.length; S.sel = o[(Math.max(0, o.indexOf(S.sel)) + (e.key === ']' ? 1 : k - 1)) % k]; snd('select'); hud(); save(); }

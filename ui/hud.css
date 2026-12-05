@@ -1,0 +1,74 @@
+/* ====== HUD mới (img/hud/*.png, cắt từ UI người dùng gửi — tools/pack_hud.py) — nạp CUỐI CÙNG ======
+   Mọi kích thước tính theo --u (1 điểm ảnh UI = --u px màn hình): máy tính cao ≥900px → 2, thường → 1.5, điện thoại → 1. */
+#farm-app{--u:1.5;--hud-ink:#2a1b10}
+@media (min-width:1100px) and (min-height:900px){#farm-app{--u:2}}
+@media (max-width:760px),(max-height:520px){#farm-app{--u:1}}
+#farm-app .px{image-rendering:pixelated;background-repeat:no-repeat;background-size:100% 100%}
+
+/* HUD là lớp phủ trên khung game (không còn thanh gỗ chiếm chỗ) */
+#farm-app #hud{position:absolute !important;left:0;right:0;top:0;height:0 !important;padding:0 !important;margin:0;gap:0;display:block !important;
+  background:none !important;border:0 !important;box-shadow:none !important;z-index:4;pointer-events:none}
+#farm-app #hud > *{pointer-events:auto}
+#farm-app #menu,#farm-app #menuBtn,#farm-app #fsBtn{display:none !important}
+
+/* --- cụm trái: chân dung + 3 viên + 2 thanh + trời --- */
+#farm-app #hudL{position:absolute;left:calc(max(8px,env(safe-area-inset-left,0px)) );top:calc(max(6px,env(safe-area-inset-top,0px)));
+  width:calc(var(--u)*330px);height:calc(var(--u)*112px);pointer-events:none}
+#farm-app #hudL > *{position:absolute}
+#farm-app #portrait{left:calc(var(--u)*2px);top:calc(var(--u)*21px);width:calc(var(--u)*89px);height:calc(var(--u)*88px)}
+#farm-app #portrait canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#farm-app #portrait .ring{position:absolute;inset:0;background-image:url(../img/hud/ring.png)}
+#farm-app #lvBadge{position:absolute;left:calc(var(--u)*63px);top:calc(var(--u)*16px);width:calc(var(--u)*12px);height:calc(var(--u)*13px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:calc(var(--u)*8px);line-height:.78;color:#fff;
+  text-shadow:calc(var(--u)*.5px) calc(var(--u)*.5px) 0 #0c2a52}
+#farm-app #lvBadge i{font-style:normal;font-size:.8em;color:#bfe3ff}
+
+#farm-app .pill{top:calc(var(--u)*2px);height:calc(var(--u)*25px);color:#fff1c9;text-shadow:calc(var(--u)*.6px) calc(var(--u)*.6px) 0 rgba(30,12,4,.85)}
+#farm-app .pill > span{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:nowrap;line-height:.8}
+#farm-app #pDay{left:calc(var(--u)*85px);width:calc(var(--u)*79px);background-image:url(../img/hud/pill_day.png)}
+#farm-app #pMoney{left:calc(var(--u)*170px);width:calc(var(--u)*75px);background-image:url(../img/hud/pill_money.png);color:#ffd54a}
+#farm-app #pLvl{left:calc(var(--u)*251px);width:calc(var(--u)*76px);background-image:url(../img/hud/pill_level.png);color:#fff}
+#farm-app #pDay > span{left:calc(var(--u)*33px);width:calc(var(--u)*38px)}
+#farm-app #pMoney > span{left:calc(var(--u)*23px);width:calc(var(--u)*48px);font-size:calc(var(--u)*12px)}
+#farm-app #pLvl > span{left:calc(var(--u)*23px);width:calc(var(--u)*49px);font-size:calc(var(--u)*12px)}
+#farm-app #day b{font-weight:400;font-size:calc(var(--u)*10.5px)}
+#farm-app #day i{font-style:normal;font-size:calc(var(--u)*8.5px);color:#ffd9a0}
+#farm-app #stats span.late,#farm-app #day.late{background:none;color:#ffb4a2;animation:blink .6s infinite alternate}
+
+#farm-app .hbar{left:calc(var(--u)*101px);width:calc(var(--u)*205px);height:calc(var(--u)*18px)}
+#farm-app #bSt{top:calc(var(--u)*41px);background-image:url(../img/hud/bar_stamina.png)}
+#farm-app #bXp{top:calc(var(--u)*63px);background-image:url(../img/hud/bar_level.png)}
+#farm-app .hbar .tr{position:absolute;left:calc(var(--u)*23px);width:calc(var(--u)*178px);height:calc(var(--u)*9px);overflow:hidden}
+#farm-app #bSt .tr{top:calc(var(--u)*4px)}
+#farm-app #bXp .tr{top:calc(var(--u)*5px)}
+#farm-app .hbar .tr i{display:block;height:100%;width:100%;image-rendering:pixelated;background-repeat:repeat-x;background-position:0 0;background-size:calc(var(--u)*14px) 100%;transition:width .18s steps(8)}
+#farm-app #stFill{background-image:url(../img/hud/fill_stamina.png)}
+#farm-app #xpFill{background-image:url(../img/hud/fill_level.png)}
+#farm-app #stFill.low{background-image:url(../img/hud/fill_stamina.png);filter:hue-rotate(-28deg) saturate(1.6);animation:blink .6s infinite alternate}
+#farm-app .hbar b{position:absolute;left:calc(var(--u)*23px);width:calc(var(--u)*178px);top:calc(var(--u)*3px);height:calc(var(--u)*11px);display:flex;align-items:center;justify-content:center;
+  font-weight:400;font-size:calc(var(--u)*10.5px);line-height:1;color:#fff;text-shadow:calc(var(--u)*.7px) calc(var(--u)*.7px) 0 #0b0b14,calc(var(--u)*-.7px) 0 0 #0b0b14}
+
+#farm-app #skybox{left:calc(var(--u)*101px);top:calc(var(--u)*87px);gap:calc(var(--u)*3px)}
+#farm-app #skybox .pxbox{width:calc(var(--u)*22px);height:calc(var(--u)*22px);border-width:calc(var(--u)*1.5px)}
+
+/* --- cột nút phải --- */
+#farm-app #hudR{position:absolute;right:calc(max(8px,env(safe-area-inset-right,0px)));top:calc(max(6px,env(safe-area-inset-top,0px)));
+  display:flex;flex-direction:column;gap:calc(var(--u)*3px);align-items:flex-end}
+#farm-app #hudR .hb{display:block;width:calc(var(--u)*108px);height:calc(var(--u)*19px) !important;min-height:0 !important;min-width:0 !important;line-height:0;padding:0 !important;margin:0;border:0 !important;border-radius:0 !important;
+  background-color:transparent !important;box-shadow:none !important;image-rendering:pixelated;background-repeat:no-repeat;background-size:100% 100%;font-size:0;color:transparent;cursor:pointer;transition:filter .08s,transform .08s}
+#farm-app #hudR .hb:hover:not(:disabled){filter:brightness(1.15);transform:translateX(calc(var(--u)*-2px))}
+#farm-app #hudR .hb:active:not(:disabled){filter:brightness(.9);transform:translateY(calc(var(--u)*1px))}
+#farm-app #hudR .hb:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#farm-app #bagBtn{background-image:url(../img/hud/btn_inventory.png) !important}
+#farm-app #mapBtn{background-image:url(../img/hud/btn_map.png) !important}
+#farm-app #journalBtn{background-image:url(../img/hud/btn_diary.png) !important}
+#farm-app #quitBtn{background-image:url(../img/hud/btn_quit.png) !important}
+
+/* --- chỗ khác nhường chỗ cho HUD --- */
+#farm-app #minimap{top:calc(var(--u)*88px + 14px) !important;right:max(8px,env(safe-area-inset-right,0px)) !important;max-width:calc(var(--u)*108px + 40px) !important}
+#farm-app #toast{top:calc(var(--u)*116px + 10px) !important}
+#farm-app #game-container #seeds{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:4;flex:none;display:flex;gap:6px;max-width:min(640px,calc(100% - 24px));
+  min-width:0;background:rgba(42,27,16,.78);border:3px solid #2a1b10;box-shadow:inset 0 0 0 2px #6b4a2b;padding:3px 6px 5px}
+#farm-app.touch #game-container #seeds{left:8px;transform:none;bottom:10px;max-width:calc(100% - 130px)}
+#farm-app.inmodal #hud,#farm-app.inmodal #seeds{pointer-events:none}
+@media (prefers-reduced-motion:reduce){#farm-app #day.late,#farm-app #stFill.low{animation:none}}
