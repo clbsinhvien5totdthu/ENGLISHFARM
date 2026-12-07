@@ -14,9 +14,13 @@ U.run = (id, opts) => {
   const npcHtml = v => `<div class="npc"><b>“${esc(v.text)}”</b>${showVi && v.vi ? `<br><small class="vi">${esc(v.vi)}</small>` : ''}</div>`;
   const head = v => (sess.def.turns || v.total > 1) && v.total > 0 && !sess.def.nodes ? `<small class="turn">Lượt ${Math.min(v.turnNo, v.total)}/${v.total}</small>` : '';
   const viBtn = () => ({ label:showVi ? '🇻🇳 Ẩn dịch' : '🇻🇳 Hiện dịch', fn:() => { showVi = !showVi; show(); } });
-  const quit = () => ({ label:'Thoát', fn:() => { H().closeModal(); if (opts.onQuit) opts.onQuit(); } });
+  const SP = () => EF.Speech || {};
+  const hush = () => { if (SP().stop) SP().stop(); };
+  const sayBtn = text => SP().canSpeak ? [{ label:'🔊 Nghe', fn:() => SP().say(text) }] : [];
+  const quit = () => ({ label:'Thoát', fn:() => { hush(); H().closeModal(); if (opts.onQuit) opts.onQuit(); } });
 
   const show = () => {
+    hush();
     const v = sess.view();
     if (v.free && !v.choices.length) return showFree(v);
     const btns = v.choices.map(c => ({
@@ -24,22 +28,45 @@ U.run = (id, opts) => {
       fn:() => pick(c.i, v)
     }));
     if (v.canFree && (EF.Lang.data().profile !== 'A2' || (H().S().story.ch >= 3))) btns.push({ label:'✍️ Tự viết câu trả lời', fn:() => showFree(v) });
-    btns.push(viBtn(), quit());
+    if (SP().canListen) btns.push({ label:'🎤 Trả lời bằng giọng nói', fn:() => showFree(v, true) });
+    btns.push(...sayBtn(v.text), viBtn(), quit());
     H().modal(v.name || d.name, histHtml() + head(v) + npcHtml(v), btns, false, /customer|guest|visitor/i.test(v.name || d.name) ? undefined : d.speaker);
   };
   const pick = (i, v) => {
+    hush();
     const r = sess.choose(i), c = sess.cur().choices[i];
     hist.push({ cls:'npc old', html:`<small>${esc(v.name)}:</small> “${esc(v.text)}”` });
     hist.push({ cls:'you', html:`<small>Bạn:</small> “${esc(c.text)}”` });
     after(r);
   };
-  const showFree = v => {
+  const showFree = (v, voice) => {
+    hush();
+    let spoken = false;
+    const box = () => document.querySelector('#farm-app #efFree');
+    const note = msg => { const e = document.querySelector('#farm-app #efMic'); if (e) e.textContent = msg; };
+    const mic = btn => {
+      if (SP().listening()) return SP().finish();
+      const t = box(); if (!t) return;
+      btn.textContent = '⏹ Dừng ghi'; note('🎙️ Đang nghe... hãy nói bằng tiếng Anh.');
+      SP().listen({
+        onText:text => { if (t.isConnected) { t.value = text.slice(0, 400); spoken = true; } },
+        onError:msg => note('⚠️ ' + msg),
+        onEnd:() => { btn.textContent = '🎤 Nói'; const e = document.querySelector('#farm-app #efMic'); if (e && /^🎙/.test(e.textContent)) note('Kiểm tra lại câu rồi bấm Gửi.'); }
+      });
+    };
     const rub = sess.rubric();
-    H().modal(v.name || d.name, histHtml() + npcHtml(v) + `<textarea id="efFree" rows="4" placeholder="Write your answer in English..." maxlength="400"></textarea>` + (rub.tip ? `<small>💡 ${esc(rub.tip)}</small>` : '<small>💡 Viết 1–2 câu, bám sát câu hỏi. Quên từ thì mô tả vòng hoặc hỏi lại.</small>'),
-      [{ label:'Gửi ✔', fn:() => { const t = document.querySelector('#farm-app #efFree'); const text = t ? t.value.trim() : ''; if (!text) return; hist.push({ cls:'npc old', html:`<small>${esc(v.name)}:</small> “${esc(v.text)}”` }); hist.push({ cls:'you', html:`<small>Bạn:</small> “${esc(text)}”` }); after(sess.submitFree(text)); } },
+    H().modal(v.name || d.name, histHtml() + npcHtml(v) + `<textarea id="efFree" rows="4" placeholder="Write your answer in English..." maxlength="400"></textarea>` + (SP().canListen ? `<small id="efMic">Bấm 🎤 Nói. Trình duyệt có thể gửi giọng nói lên máy chủ để nhận dạng.</small><br>` : '') + (rub.tip ? `<small>💡 ${esc(rub.tip)}</small>` : '<small>💡 Viết 1–2 câu, bám sát câu hỏi. Quên từ thì mô tả vòng hoặc hỏi lại.</small>'),
+      [{ label:'Gửi ✔', fn:() => { const t = document.querySelector('#farm-app #efFree'); const text = t ? t.value.trim() : ''; if (!text) return; hush();
+        if (spoken) {   // nói đúng một câu gợi ý → tính như chọn câu đó
+          const i = SP().match(text, v.choices); if (i >= 0) return pick(i, v);
+        }
+        // hội thoại rẽ nhánh (Sam) chỉ nhận đúng câu gợi ý, để không đi sai nhánh
+        if (!v.free && !v.canFree) return note('Chưa khớp câu nào. Bấm ↩ Quay lại để xem các câu gợi ý, rồi đọc to một câu.');
+        hist.push({ cls:'npc old', html:`<small>${esc(v.name)}:</small> “${esc(v.text)}”` }); hist.push({ cls:'you', html:`<small>Bạn:</small> “${esc(text)}”` }); after(sess.submitFree(text)); } },
+       ...(SP().canListen ? [{ label:'🎤 Nói', fn:mic }] : []), ...sayBtn(v.text),
        { label:'↩ Quay lại', fn:show }]);
     const t = document.querySelector('#farm-app #efFree');
-    if (t) { ['keydown', 'keyup', 'keypress'].forEach(k => t.addEventListener(k, e => e.stopPropagation())); t.focus(); }
+    if (t) { ['keydown', 'keyup', 'keypress'].forEach(k => t.addEventListener(k, e => e.stopPropagation())); if (!voice) t.focus(); }
   };
   const after = r => {
     const mark = r.q === 2 ? '✅' : r.q === 1 ? '🟡' : '❌';
@@ -51,6 +78,7 @@ U.run = (id, opts) => {
     H().modal(d.name, histHtml() + `<div class="fb ${r.q === 2 ? 'good' : 'mid'}">${mark} ${esc(r.fb)}</div>`, [{ label:'Tiếp ▶', fn:() => { if (sess.advance()) finish(); else show(); } }]);
   };
   const finish = () => {
+    hush();
     const res = EF.Dialogue.complete(sess), end = sess.endNode;
     const wl = (res.words || []).map(w => `<li><b>${esc(w[0])}</b> → ${EF.Lang.STAGE_VI[EF.Lang.STAGE[w[1]]]}</li>`).join('');
     const body = (end ? `<div class="npc"><b>“${esc(end.text)}”</b>${end.vi ? `<br><small class="vi">${esc(end.vi)}</small>` : ''}</div>` : '') +
