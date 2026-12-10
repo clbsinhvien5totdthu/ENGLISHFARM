@@ -16,7 +16,9 @@ U.run = (id, opts) => {
   const viBtn = () => ({ label:showVi ? '🇻🇳 Ẩn dịch' : '🇻🇳 Hiện dịch', fn:() => { showVi = !showVi; show(); } });
   const SP = () => EF.Speech || {};
   const hush = () => { if (SP().stop) SP().stop(); };
-  const sayBtn = text => SP().canSpeak ? [{ label:'🔊 Nghe', fn:() => SP().say(text) }] : [];
+  // khách lạ (Customer/Guest/Visitor) không mượn giọng của NPC giao nhiệm vụ
+  const stranger = v => /customer|guest|visitor/i.test(v.name || d.name);
+  const sayBtn = v => SP().canSpeak ? [{ label:'🔊 Nghe', fn:() => stranger(v) ? SP().say(v.text, '', id) : SP().say(v.text, d.speaker) }] : [];
   const quit = () => ({ label:'Thoát', fn:() => { hush(); H().closeModal(); if (opts.onQuit) opts.onQuit(); } });
 
   const show = () => {
@@ -29,7 +31,7 @@ U.run = (id, opts) => {
     }));
     if (v.canFree && (EF.Lang.data().profile !== 'A2' || (H().S().story.ch >= 3))) btns.push({ label:'✍️ Tự viết câu trả lời', fn:() => showFree(v) });
     if (SP().canListen) btns.push({ label:'🎤 Trả lời bằng giọng nói', fn:() => showFree(v, true) });
-    btns.push(...sayBtn(v.text), viBtn(), quit());
+    btns.push(...sayBtn(v), viBtn(), quit());
     H().modal(v.name || d.name, histHtml() + head(v) + npcHtml(v), btns, false, /customer|guest|visitor/i.test(v.name || d.name) ? undefined : d.speaker);
   };
   const pick = (i, v) => {
@@ -63,7 +65,7 @@ U.run = (id, opts) => {
         // hội thoại rẽ nhánh (Sam) chỉ nhận đúng câu gợi ý, để không đi sai nhánh
         if (!v.free && !v.canFree) return note('Chưa khớp câu nào. Bấm ↩ Quay lại để xem các câu gợi ý, rồi đọc to một câu.');
         hist.push({ cls:'npc old', html:`<small>${esc(v.name)}:</small> “${esc(v.text)}”` }); hist.push({ cls:'you', html:`<small>Bạn:</small> “${esc(text)}”` }); after(sess.submitFree(text)); } },
-       ...(SP().canListen ? [{ label:'🎤 Nói', fn:mic }] : []), ...sayBtn(v.text),
+       ...(SP().canListen ? [{ label:'🎤 Nói', fn:mic }] : []), ...sayBtn(v),
        { label:'↩ Quay lại', fn:show }]);
     const t = document.querySelector('#farm-app #efFree');
     if (t) { ['keydown', 'keyup', 'keypress'].forEach(k => t.addEventListener(k, e => e.stopPropagation())); if (!voice) t.focus(); }
