@@ -159,7 +159,7 @@ P.coin = () => cache.coin || (cache.coin = toURL(COIN.join('').split('').map(ch 
 const EMO = /[\u{1F000}-\u{1FFFF}\u{2190}-\u{2BFF}\uFE0F\u200D]/gu;
 const clean = t => String(t || '').replace(EMO, '').replace(/\s+/g, ' ').trim();
 const RULES = [[/\bmia\b/i, 'mia'], [/lily|linh|plant workshop/i, 'lily'], [/chef|bo\b/i, 'chef'], [/\bsam\b/i, 'sam'], [/daisy/i, 'daisy'],
-  [/pete|english corner/i, 'pete'], [/moss|cụ mộc/i, 'moss'], [/hai\b/i, 'hai'], [/emma/i, 'emma'], [/đình|dinh/i, 'dinh'], [/grandpa/i, 'grandpa'],
+  [/pete|english corner/i, 'pete'], [/chú tư/i, 'guide'], [/moss|cụ mộc/i, 'moss'], [/hai\b/i, 'hai'], [/emma/i, 'emma'], [/đình|dinh/i, 'dinh'], [/grandpa/i, 'grandpa'],
   [/customer|guest|visitor|khách/i, 'guest']];
 // who: id NPC ép buộc ('-' = không dùng chân dung)
 P.npcFor = (title, who) => {

@@ -25,6 +25,7 @@ EF.NPCS = {
   mia:     { name:'Mia', role:'The Market Keeper', icon:'🧺', want:'Quầy hàng đông khách.', problem:'Bảng giá thiếu tiếng Anh, không hiểu khách nước ngoài.' },
   hai:     { name:'Chú Hai', role:'The River Guide', icon:'⚓', want:'Truyền nghề sông nước cho người trẻ.', problem:'Giữ một ký hiệu lạ trên bản đồ, không nhớ nghĩa.' },
   moss:    { name:'Cụ Mộc / Elder Moss', role:'Keeper of Memories', icon:'🧙', want:'Có người nghe chuyện xưa.', problem:'Giữ những trang nhật ký đầu tiên nhưng không dám giao.' },
+  guide:   { name:'Chú Tư', role:'Tram Chim Guide', icon:'🎙️', want:'Có người kể tiếp câu chuyện đàn sếu cho thế giới.', problem:'Sếu về ít dần, mà khách nước ngoài không hiểu chuyện chú kể.' },
   chef:    { name:'Chef Bo', role:'The Chef', icon:'🍲', want:'Buổi giới thiệu ẩm thực thật suôn sẻ.', problem:'Order của khách nước ngoài hay bị nhầm.' },
   sam:     { name:'Sam', role:'Exchange Student', icon:'🎒', want:'Hiểu quê hương của người chơi.', problem:'Lạc đường trong ngày đầu.' },
   pete:    { name:'Pete', role:'English Corner', icon:'🌬️', want:'Một góc nói chuyện cho cả làng.', problem:'Ít người dám tham gia.' },

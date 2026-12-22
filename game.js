@@ -413,8 +413,8 @@ function ambience(key, time) {
   const gust = .5 + .5 * Math.sin(time / 2300) * Math.sin(time / 5100 + 1);
   const set = (g, v) => g.gain.setTargetAtTime(v * on, AU.c.currentTime, .7);
   set(AMB.wind, out ? (rain ? .004 : .01 + gust * .014 + (key === 'Forest' ? .006 : 0) + (night ? .004 : 0)) : .002);
-  set(AMB.leaf, out && !rain ? ((key === 'Forest' || key === 'Farm') ? .003 + gust * .012 : key === 'TramChim' ? (.004 + gust * .01) * tcb : .003) : 0);   // TramChim: gió xào xạc qua lau sậy, lá tràm
   const tcb = key === 'TramChim' ? (window.TC_AUDIO && TC_AUDIO.busy ? 1.7 : 1) : 1;   // đang chiếu cutscene: nước và gió rõ hơn
+  set(AMB.leaf, out && !rain ? ((key === 'Forest' || key === 'Farm') ? .003 + gust * .012 : key === 'TramChim' ? (.004 + gust * .01) * tcb : .003) : 0);   // TramChim: gió xào xạc qua lau sậy, lá tràm
   set(AMB.water, !out ? 0 : key === 'Lake' ? .03 : key === 'TramChim' ? .017 * tcb : key === 'Town' ? .012 : key === 'Farm' ? .004 : 0);
   // chuông làng: 12:00 và 18:00 (bắt đầu hoàng hôn)
   const hr = Math.floor(h);
@@ -470,7 +470,7 @@ function startMusic() { bgmSync(); }
 function modal(title, html, btns, keep, who) {
   const card = $('.card'), top = keep ? card.scrollTop : 0;
   open = true;
-  card.classList.remove('shop');
+  card.classList.remove('shop', 'wmap');
   card.classList.toggle('talk', !!(EF.Pixel && EF.Pixel.fill($('#mPortrait'), title, who)));   // có chân dung NPC → khung trò chuyện kiểu Stardew
   $('#mTitle').textContent = title;
   $('#mText').innerHTML = html;
@@ -642,11 +642,7 @@ function storyCheck() {
 // bấm vào NPC / nơi nhận nhiệm vụ: nếu đủ điều kiện thì trả nhiệm vụ và trả về true (logic nằm trong systems/story_system.js)
 function turnIn(key) { return EF.Story.turnIn(key); }
 function questLog() { EF.UI.questLog(); }
-function worldMap() {
-  snd('click');
-  const here = activeScene() ? activeScene().scene.key : '', mk = k => (here === k ? '📍' : '') + SCENE_NAME[k];
-  modal('🗺️ Bản đồ', `<pre style="font:inherit;line-height:1.7;margin:0 0 8px;text-align:center">${mk('TramChim')} · MỞ TỰ DO\n↕\n${mk('Forest')}\n↕\n${mk('Farm')} ↔ ${mk('Town')}\n↕\n${mk('Lake')}</pre><small>Rừng: đi lên phía trên nông trại · Hồ: đi xuống phía dưới · Thị trấn: đi sang phải. Phím M: phóng to / thu nhỏ bản đồ nhỏ.</small>`, [{ label:'Đóng', fn:closeModal }]);
-}
+function worldMap() { snd('click'); EF.UI.worldMap(); }   // ui/world_map.js
 
 // ====== CÂU CÁ ======
 const FISH = [  // e = emoji dự phòng; sau khi nạp sprite, e thành thẻ <img>
@@ -1221,11 +1217,11 @@ class Base extends Phaser.Scene {
     return 'stepGrass';
   }
 
-  go(key) {
+  go(key, from) {   // from: cửa vào (bản đồ thế giới truyền vùng liền trước)
     if (this.leaving) return;
     this.leaving = true; this.target = null; this.player.setVelocity(0); snd('door'); if (key === 'Workshop' || key === 'Guild') setTimeout(() => snd('shopbell'), 140);
     const cam = this.cameras.main; cam.fadeOut(300);
-    cam.once('camerafadeoutcomplete', () => this.scene.start(key, { from:this.scene.key }));
+    cam.once('camerafadeoutcomplete', () => this.scene.start(key, { from:from || this.scene.key }));
   }
 
   // trả về false khi đang mở hộp thoại / đang chuyển cảnh
@@ -2228,6 +2224,8 @@ const TC_TOUR = [
     { vi:'Người dân vùng đệm làm <b>lúa sinh thái</b>, nuôi cá tự nhiên mùa lũ và đón khách du lịch trải nghiệm — vừa có thu nhập, vừa giữ rừng, giữ chim.', en:'Tourism can help people and nature together.', envi:'Du lịch có thể giúp cả con người và thiên nhiên.', tip:'tourism = du lịch · nature = thiên nhiên' }
   ] }
 ];
+const TC_STAY = [0, 1, 4];   // sếu có mặt trước khi đàn trở về (số thứ tự trong layout.cranes)
+const TC_QUEST = () => EF.Story.index() === 4 && !EF.Quest.isDone('voice_for_cranes');   // đang có việc với Chú Tư
 const TC_QUIZ = [
   { q:'Tràm Chim chính thức trở thành Vườn quốc gia vào năm nào?', a:['1985', '1998', '2012'], ok:1, why:'Ngày 29/12/1998 (Quyết định 253/1998/QĐ-TTg).' },
   { q:'Tràm Chim là khu Ramsar thứ mấy của thế giới?', a:['Thứ 100', 'Thứ 1.000', 'Thứ 2.000'], ok:2, why:'Được công nhận ngày 22/5/2012 — khu Ramsar thứ 2.000 của thế giới.' },
@@ -2318,7 +2316,9 @@ class TramChim extends Base {
     this.mm.r.push([hut.x - 60, hut.y - 60, 120, 60, '#a18f52']);
     // ---- sếu đầu đỏ: đi lang thang trên đất liền, lùi xa khi người chơi lại gần; E để quan sát ----
     this.cranes = [];
-    L.cranes.forEach(c => { const s = this.add.image(c[0], c[1], 'tc_crane_s0').setOrigin(.5, .95).setDepth(c[1]); s.dir = 's'; s.st = 0; this.cranes.push(s); });
+    // cốt truyện chương 5: ban đầu chỉ còn vài con; kể xong câu chuyện (cờ tc.cranes) thì cả đàn trở về
+    const home = EF.Quest.hasFlag('tc.cranes'), addCrane = i => { const c = L.cranes[i], s = this.add.image(c[0], c[1], 'tc_crane_s0').setOrigin(.5, .95).setDepth(c[1]); s.dir = 's'; s.st = 0; s.id = i; this.cranes.push(s); return s; };
+    L.cranes.forEach((c, i) => { if (home || TC_STAY.includes(i)) addCrane(i); });
     const face = (s, dx, dy) => { s.dir = Math.abs(dx) > Math.abs(dy) ? 'e' : dy > 0 ? 's' : 'n'; s.setFlipX(dx < 0 && s.dir === 'e'); };
     const pose = s => s.setTexture('tc_' + (s.kind || 'crane') + '_' + s.dir + s.st);
     const roam = s => {
@@ -2331,6 +2331,13 @@ class TramChim extends Base {
       this.tweens.add({ targets: s, x: nx, y: ny, duration: near ? 650 : 2200 + rnd() * 1800, onUpdate: () => s.setDepth(s.y), onComplete: () => { step.remove(); s.st = 0; pose(s); this.time.delayedCall(near ? 100 : 1200 + rnd() * 3200, () => roam(s)); } });
     };
     this.cranes.forEach(s => this.time.delayedCall(rnd() * 2500, () => roam(s)));
+    this.landCranes = () => L.cranes.forEach((c, i) => {
+      if (this.cranes.some(s => s.id === i)) return;
+      const s = addCrane(i); s.setAlpha(0).y -= 60;
+      this.tweens.add({ targets: s, y: c[1], alpha: 1, duration: 1400, delay: i * 180, ease: 'Sine.Out', onComplete: () => roam(s) });
+    });
+    EF.Quest.emit('visit', { scene:'TramChim' });
+    if (S.tcTour && S.tcTour.crane) EF.Quest.emit('interact', { tag:'crane_story' });   // đã nghe chuyện từ trước chương 5
     // cò trắng đứng im trong nước nông (trang trí, thỉnh thoảng cúi mổ)
     for (let i = 0, n = 0; n < 9 && i < 600; i++) {
       const x = 1 + Math.floor(rnd() * (TCW - 2)), y = 1 + Math.floor(rnd() * (TCH - 8));
@@ -2356,6 +2363,21 @@ class TramChim extends Base {
     // Mỗi lần bước vào Tràm Chim đều có phim giới thiệu; người chơi có thể bỏ qua bất cứ lúc nào.
     if (window.TC_CINE) this.time.delayedCall(700, () => this.cutscene(hint));
     else this.time.delayedCall(450, hint);
+  }
+
+  // Chương 5: đàn sếu bay về qua đầu người chơi rồi đáp xuống → Chú Tư trao trang sổ
+  cranesReturn() {
+    EF.Quest.flag('tc.cranes'); save();
+    open = true; this.player.setVelocity(0); this.target = null; this.animate(0, 0, false);
+    const v = this.cameras.main.worldView, cy = v.centerY - 30, call = d => this.time.delayedCall(d, () => { if (window.TC_AUDIO && TC_AUDIO.ready && AU.on) TC_AUDIO.fx.crane(0, .9); else snd('bird'); });
+    [0, 0, 1, -1, 2, -2, 3, -3, 4, -4].slice(1).forEach(n => {
+      const x0 = v.x - 60 - Math.abs(n) * 56, y0 = cy + n * 36, b = this.add.image(x0, y0, 'tc_bird0').setDepth(1980).setScale(1.5), sh = this.add.image(x0, y0 + 110, 'tc_bird0').setDepth(1.5).setTintFill(0x0a2a2a).setAlpha(.17);
+      let fr = Math.abs(n) % 4; const flap = this.time.addEvent({ delay: 150, loop: true, callback: () => { fr = (fr + 1) % 4; const t = 'tc_bird' + (fr === 3 ? 1 : fr); b.setTexture(t); sh.setTexture(t); } });
+      this.tweens.add({ targets: b, x: x0 + v.width + 420, y: y0 - 40, duration: 4600, ease: 'Sine.InOut', onUpdate: () => sh.setPosition(b.x - 14, b.y + 110), onComplete: () => { flap.remove(); b.destroy(); sh.destroy(); } });
+    });
+    call(200); call(1500); call(2900);
+    this.time.delayedCall(2200, this.landCranes);
+    this.time.delayedCall(4300, () => talk(EF.TRAMCHIM.back, () => { storyCheck(); hud(); }));
   }
 
   // phim giới thiệu Vườn quốc gia Tràm Chim: khoá điều khiển trong lúc chiếu, trả lại camera khi xong
@@ -2419,6 +2441,7 @@ class TramChim extends Base {
   }
 
   update(time, delta) {
+    if (this.guide) { const q = TC_QUEST(); this.guide.bub.setText(q ? '❗' : '💬').setAlpha(q || S.tcTalk !== S.day ? 1 : 0); }
     this.wA.tilePositionX += delta * .006; this.wA.tilePositionY += delta * .002;
     this.wB.tilePositionX -= delta * .011; this.wB.tilePositionY += delta * .004;
     const dk = Phaser.Math.Clamp(EF_ANIM.darkness(), 0, 1), h = EF_ANIM.hour(), day = h >= 6.5 && h < 17.5 ? 1 : 0, t = time / 1000;
@@ -2437,12 +2460,14 @@ class TramChim extends Base {
     if (this.guide && D(this.guide.x, this.guide.y - 20) < 84) return { t:'guide' };
     const bi = this.boards.findIndex(b => D(b.x, b.y - 10) < 62); if (bi >= 0) return { t:'board', i:this.boards[bi].id };
     if (this.shelter && D(this.shelter.x, this.shelter.y + 8) < 78) return { t:'shelter' };
-    this.cranes.forEach((s, i) => { const dd = D(s.x, s.y); if (dd < d) { d = dd; best = { t:'crane', i }; } });
+    d = 112;   // xa hơn khoảng cách sếu giật mình (90) → đứng yên từ xa vẫn quan sát được
+    this.cranes.forEach(s => { const dd = D(s.x, s.y); if (dd < d) { d = dd; best = { t:'crane', i:s.id }; } });
     return best;
   }
 
   label(c) {
     if (!c) return 'WASD / phím mũi tên: đi · gặp Chú Tư ở cổng để nghe kể chuyện Tràm Chim · đến chòi quan sát hoặc lại gần sếu rồi bấm E · nước sâu không đi qua được · đi xuống: về Rừng Sương';
+    if (c.t === 'guide' && TC_QUEST()) return 'E: nói chuyện với Chú Tư — nhiệm vụ chương 5 ❗';
     if (c.t === 'guide') return 'E: nói chuyện với Chú Tư — nghe kể về lịch sử Tràm Chim 🎙️';
     if (c.t === 'board') return 'E: đọc bảng thông tin 📋';
     return c.t === 'shelter' ? 'E: lên chòi quan sát 🔭' : 'E: quan sát sếu đầu đỏ 🦩 (nhẹ nhàng, sếu dễ giật mình)';
@@ -2456,6 +2481,7 @@ class TramChim extends Base {
     if (c.t === 'crane' && window.TC_AUDIO && TC_AUDIO.ready) TC_AUDIO.fx.crane(0, .9); else snd('chat');
     modal(c.t === 'shelter' ? 'Chòi quan sát 🔭' : 'Sếu đầu đỏ 🦩', `<b>“${p.en}”</b><br>${p.vi}<br><small>💡 ${p.tip}</small>${S.tcSeen.includes(key) ? '' : '<br>🎓 +' + exp + ' EXP'}`, [{ label:'OK 👍', fn:closeModal }]);
     if (!S.tcSeen.includes(key)) { S.tcSeen.push(key); gainExp(exp); save(); }
+    if (c.t === 'crane') EF.Quest.emit('interact', { tag:'crane_watch', id:key });
   }
 
   // bảng thông tin dọc đường: một sự thật ngắn + một câu tiếng Anh
@@ -2470,7 +2496,12 @@ class TramChim extends Base {
   tour() {
     S.tcTour = S.tcTour || {}; S.tcTalk = S.day; snd('chat');
     const n = TC_TOUR.filter(t => S.tcTour[t.id]).length;
-    const btns = TC_TOUR.map(t => ({ label:(S.tcTour[t.id] ? '✔ ' : '') + t.icon + ' ' + t.title, fn:() => this.tourPage(t, 0) }));
+    // cốt truyện chương 5 (mở lại để luyện sau khi xong)
+    const btns = EF.Story.index() < 4 ? [] : [{ label:(EF.Quest.isDone('voice_for_cranes') ? '✔ ' : '❗ ') + '🗣️ A Voice for the Cranes — kể chuyện đàn sếu', fn:() => {
+      if (!EF.Quest.isDone('road_to_tramchim')) { toast('Hãy nghe chuyện “Sếu đầu đỏ” và quan sát 2 con sếu trước nhé.'); return snd('error'); }
+      EF.DialogueUI.run('tc_cranes', { onEnd: r => { if (r.success && !EF.Quest.hasFlag('tc.cranes')) this.cranesReturn(); else this.tour(); } });
+    } }];
+    TC_TOUR.forEach(t => btns.push({ label:(S.tcTour[t.id] ? '✔ ' : '') + t.icon + ' ' + t.title, fn:() => this.tourPage(t, 0) }));
     btns.push({ label:'❓ Đố vui cùng Chú Tư', fn:() => this.quiz(0, 0) }, { label:'🎬 Xem lại phim Tràm Chim', fn:() => { closeModal(); this.cutscene(); } }, { label:'Đóng', fn:closeModal });
     modal('Chú Tư · Hướng dẫn viên', `<b>“Welcome to Tram Chim National Park!”</b><br>(Chào mừng đến Vườn quốc gia Tràm Chim!)<br>Chú là Tư, hướng dẫn viên ở đây. Cháu muốn nghe chú kể chuyện gì nào?<br><small>📖 Đã nghe ${n}/${TC_TOUR.length} câu chuyện · nghe xong lần đầu mỗi câu chuyện được +8 EXP</small>`, btns, false, 'guide');
   }
@@ -2479,7 +2510,7 @@ class TramChim extends Base {
     const p = t.pages[i], last = i === t.pages.length - 1; snd('page');
     const btns = [];
     if (i > 0) btns.push({ label:'◀ Trước', fn:() => this.tourPage(t, i - 1) });
-    btns.push(last ? { label:'Xong ✔', fn:() => { if (!S.tcTour[t.id]) { S.tcTour[t.id] = 1; gainExp(8); save(); toast('🎓 +8 EXP — ' + t.title); } this.tour(); } } : { label:'Tiếp ▶', fn:() => this.tourPage(t, i + 1) });
+    btns.push(last ? { label:'Xong ✔', fn:() => { if (!S.tcTour[t.id]) { S.tcTour[t.id] = 1; gainExp(8); save(); toast('🎓 +8 EXP — ' + t.title); } if (t.id === 'crane') EF.Quest.emit('interact', { tag:'crane_story' }); this.tour(); } } : { label:'Tiếp ▶', fn:() => this.tourPage(t, i + 1) });
     btns.push({ label:'Đóng', fn:closeModal });
     modal('Chú Tư · ' + t.title, `${p.vi}<br><br><b>“${p.en}”</b><br>${p.envi}<br><small>💡 ${p.tip}</small><br><small>Trang ${i + 1}/${t.pages.length}</small>`, btns, false, 'guide');
   }
@@ -2677,7 +2708,7 @@ class Home extends Base {
   }
 }
 
-EF.host = { invItems, holdSeed, bin:() => ({ n:binCount(), v:binValue() }), S:() => S, modal, closeModal, toast, snd, gainExp, save, hud, use, talk, rewardSeed, sico, crop, maxSt, LESSON, B2_LEVEL, oldWordBook };
+EF.host = { img:() => IMG, scene:() => activeScene(), invItems, holdSeed, bin:() => ({ n:binCount(), v:binValue() }), S:() => S, modal, closeModal, toast, snd, gainExp, save, hud, use, talk, rewardSeed, sico, crop, maxSt, LESSON, B2_LEVEL, oldWordBook };
 ['Lang', 'Quest', 'Story', 'Dialogue', 'Inventory'].forEach(k => EF[k].init(EF.host));
 let game;
 // Vòng lặp Phaser chạy trong requestAnimationFrame: chỉ một lỗi JS ném ra trong update/create/tween là vòng lặp CHẾT

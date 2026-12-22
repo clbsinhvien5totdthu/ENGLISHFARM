@@ -88,3 +88,10 @@ Nguồn PNG: `img/mekong/` → chạy `python tools/pack_mekong.py` để ghi l�
 - **Nhà sàn ngư dân + ghe** (Hồ Trăng): `fisherhouse.png` thay chòi câu cũ, `boat_sheet.png` (lấy chiếc ghe lớn nhất) đậu trước thang nhà. Ghe nhấp nhô nhẹ (~1.5px) + nghiêng rất nhẹ, bóng nước co giãn, gợn sóng quanh thân, lấp lánh mặt nước, dây neo nối cột nhà → mũi ghe (code trong Lake.create / Lake.update).
 - **Bụi chuối** (`banana.png`, 3 cỡ): `Base.bananas(n, seed, ok, cells, box)` tự rải ở chỗ trống, không đè đường / công trình / cây / NPC / lối ra. Đã rải ở Nông trại (8), Thị trấn (10), Hồ Trăng (8). Muốn thêm/bớt: đổi số `n` ở các lời gọi `this.bananas(...)`.
 - **Đình làng**: `dinh_original.png` được chỉnh màu trong pack_mekong.py (viền đen → nâu đậm #2e201a như nhà Tiny Village, gỗ sáng ấm hơn, ngói cam đất nung dịu hơn) và phóng 1.5x. Hàng đèn lồng sau cốt truyện dời xuống mép mái hiên mới. Cảnh trong Đình không đổi.
+
+---
+## Từ 22/12/2026 — Tràm Chim vào chương 5 + giọng nói
+- Chương 5 thêm 2 quest: `road_to_tramchim` (tới Tràm Chim, nghe chuyện sếu, quan sát 2 con sếu) và `voice_for_cranes` (hội thoại `tc_cranes`, 6 lượt với Chú Tư). Cụ Mộc chỉ đường ở mục “The Missing Page”.
+- Trước khi kể xong chỉ có 3 con sếu (`TC_STAY`). Kể xong: `TramChim.cranesReturn()` cho đàn sếu bay về, bật cờ `tc.cranes`, trao manh mối `crane_page`. Đây là cảnh hư cấu; số liệu thật nằm trong `TC_TOUR`.
+- Giọng nói: `ui/speech_ui.js` (🔊 Nghe, 🎤 Nói). File thu sẵn ở `audio/voice/`, sinh bằng `node tools/gen_voice.js` (cần ffmpeg và biến môi trường GEMINI_API_KEY; không đưa khóa vào repo). Câu chưa có file thì dùng giọng trình duyệt.
+- Bản đồ thế giới (nút MAP): `ui/world_map.js` + `ui/world_map.css`. Vùng khai báo ở `REG`, đường nối ở `ROAD`, vật trang trí ở `SPR`.

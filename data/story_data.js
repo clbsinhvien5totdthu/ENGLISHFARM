@@ -24,6 +24,7 @@ EF.CLUES = {
   map_fragment:{ title:'Mảnh bản đồ', en:'A map piece marks Moon Lake with a small star.', vi:'Một mảnh bản đồ đánh dấu Hồ Trăng bằng ngôi sao nhỏ.' },
   map_mark:    { title:'Ký hiệu trên bản đồ', en:'The mark means: listen to the water, and the wetlands will answer.', vi:'Ký hiệu nghĩa là: hãy lắng nghe nước, và vùng đất ngập nước sẽ đáp lời.' },
   page_05:     { title:'Page 05 · Cụ Mộc giữ', en:'The first pages were never lost. Moss has kept them safe for many summers.', vi:'Những trang đầu chưa bao giờ mất. Cụ Mộc đã giữ chúng nhiều mùa hè.' },
+  crane_page:  { title:'Trang về đàn sếu', en:'If we tell their story, someone will protect their home.', vi:'Nếu ta kể câu chuyện của chúng, sẽ có người bảo vệ ngôi nhà của chúng.' },
   recipe:      { title:'Công thức của ông', en:'Food is a language everyone understands.', vi:'Món ăn là ngôn ngữ ai cũng hiểu.' },
   pages_found: { title:'Những trang thất lạc', en:'Grandpa sent each page to an old friend, so each friend could add one story, one memory and one new way to say it.', vi:'Ông gửi mỗi trang cho một người bạn cũ để mỗi người thêm một câu chuyện, một ký ức và một cách diễn đạt mới.' },
   final_page:  { title:'Trang cuối', en:'Now, tell them your story.', vi:'Giờ thì, hãy kể cho họ câu chuyện của bạn.' }
@@ -56,10 +57,11 @@ CH({ id:'chapter_04', no:4, title:'Whispers of the Water', icon:'🎣', area:'La
     E('Captain Hai ⚓', 'This mark on the map points to the wetlands. Elder Moss lives near them.', 'Ký hiệu này trên bản đồ chỉ về vùng ngập nước. Cụ Mộc sống gần đó.') ],
   reward:{ coins:100, exp:50, seeds:4, unlock:['Vườn sinh thái (Rừng Sương)'] } }),
 CH({ id:'chapter_05', no:5, title:'The Living Wetlands', icon:'🌿', area:'Forest', theme:'Nature & environment', topic:'nature',
-  giver:'Forest:moss', who:'Cụ Mộc (Rừng Sương)', where:'Rừng Sương (phía bắc nông trại)',
-  quests:['forest_explorer', 'nature_notes', 'weather_alert', 'protect_wetlands', 'old_friend'],
+  giver:'Forest:moss', who:'Cụ Mộc (Rừng Sương)', where:'Rừng Sương và Tràm Chim (phía bắc nông trại)',
+  quests:['forest_explorer', 'nature_notes', 'weather_alert', 'protect_wetlands', 'old_friend', 'road_to_tramchim', 'voice_for_cranes'],
   done:[ E('Elder Moss 🧙', 'You described what you did not know. That is better than staying silent.', 'Bạn mô tả được điều chưa biết tên. Thế còn hơn im lặng.'),
-    E('Elder Moss 🧙', 'Your grandfather and I wrote the first pages here. Now the kitchen needs you.', 'Ông bạn và ta đã viết những trang đầu ở đây. Giờ nhà bếp đang cần bạn.') ],
+    E('Elder Moss 🧙', 'And you told the story of the cranes. Your grandfather waited many years to hear that.', 'Và con đã kể câu chuyện của đàn sếu. Ông con đã chờ nhiều năm để được nghe.'),
+    E('Elder Moss 🧙', 'He and I wrote the first pages here. Now the kitchen needs you.', 'Ông con và ta đã viết những trang đầu ở đây. Giờ nhà bếp đang cần con.') ],
   reward:{ coins:120, exp:60, seeds:4, unlock:['Bếp cộng đồng'] } }),
 CH({ id:'chapter_06', no:6, title:'Stories Around the Table', icon:'🍲', area:'Town / bếp', theme:'Food & communication', topic:'food',
   giver:'Town:food', who:'Chef Bo (quầy ăn, thị trấn)', where:'Thị trấn (Food Stall)',
@@ -82,5 +84,19 @@ CH({ id:'chapter_08', no:8, title:'English Farm Open Day', icon:'🏮', area:'Vi
 ];
 EF.chapter = i => EF.CHAPTERS[i];
 EF.chapterById = id => EF.CHAPTERS.find(c => c.id === id);
+// Cụ Mộc chỉ đường tới Tràm Chim · đàn sếu trở về sau khi người chơi kể chuyện (cảnh hư cấu, nói lên hy vọng)
+EF.TRAMCHIM = {
+  road: [
+    E('Elder Moss 🧙', 'One page is still missing. It is about the red-headed cranes.', 'Vẫn còn thiếu một trang. Đó là trang viết về sếu đầu đỏ.'),
+    E('Elder Moss 🧙', 'Your grandfather gave it to Uncle Tu, the guide at Tram Chim.', 'Ông con đã trao nó cho Chú Tư, hướng dẫn viên ở Tràm Chim.'),
+    E('Elder Moss 🧙', 'Walk north through the forest. Go softly, and listen first.', 'Hãy đi về phía bắc, xuyên qua khu rừng. Đi thật nhẹ, và lắng nghe trước đã.')
+  ],
+  back: [
+    E('Chú Tư 🎙️', 'Look up! The cranes are coming home.', 'Nhìn lên kìa! Đàn sếu đang về nhà.'),
+    E('Chú Tư 🎙️', 'Your grandfather left this page with me. He said: “Give it to the one who can tell the story.”', 'Ông cháu gửi chú trang này. Ông dặn: “Hãy trao nó cho người kể được câu chuyện.”'),
+    E('📜 Trang về đàn sếu', 'If we tell their story, someone will protect their home.', 'Nếu ta kể câu chuyện của chúng, sẽ có người bảo vệ ngôi nhà của chúng.'),
+    E('Chú Tư 🎙️', 'Show this page to Elder Moss. He has waited a long time.', 'Cháu đem trang này cho Cụ Mộc xem nhé. Cụ đã chờ lâu lắm rồi.')
+  ]
+};
 EF.CLOSING = 'A garden grows food. A community grows confidence. And a language grows every time someone dares to speak.';
 })();

@@ -36,6 +36,8 @@ Q('nature_notes', 'chapter_05', 'Nature Notes', 'Cụ Mộc → “Nature Notes�
 Q('weather_alert', 'chapter_05', 'Weather Alert', 'Cụ Mộc → “Weather Alert”: thông báo thời tiết, hướng dẫn mọi người trú mưa.', [O('dialogue_success', 'weather_alert', 1, 'Xử lý sự kiện thời tiết')]),
 Q('protect_wetlands', 'chapter_05', 'Protect the Wetlands', 'Cụ Mộc → “Protect the Wetlands”: chọn phương án bảo vệ môi trường.', [O('interact', 'protect', 1, 'Chọn phương án')]),
 Q('old_friend', 'chapter_05', 'The Old Friend', 'Cụ Mộc → “The Old Friend”: hỏi về Grandpa.', [O('dialogue_success', 'old_friend', 1, 'Hỏi về Grandpa'), O('discover_clue', 'page_05', 1, 'Nhận trang nhật ký')]),
+Q('road_to_tramchim', 'chapter_05', 'The Road to Tràm Chim', 'Rừng Sương → đi lên phía bắc tới Tràm Chim. Nghe Chú Tư kể chuyện “Sếu đầu đỏ”, rồi nhẹ nhàng quan sát 2 con sếu (E).', [O('visit', 'TramChim', 1, 'Tới Tràm Chim'), O('interact', 'crane_story', 1, 'Nghe chuyện sếu đầu đỏ'), O('interact', 'crane_watch', 2, 'Quan sát sếu')]),
+Q('voice_for_cranes', 'chapter_05', 'A Voice for the Cranes', 'Chú Tư (Tràm Chim) → “A Voice for the Cranes”: kể chuyện đàn sếu bằng tiếng Anh trong 6 lượt.', [O('dialogue_success', 'crane_voice', 1, 'Kể chuyện đàn sếu'), O('discover_clue', 'crane_page', 1, 'Nhận trang sổ về sếu')], { coins:30, exp:20 }),
 // --- Chương 6 ---
 Q('prepare_ingredients', 'chapter_06', 'Prepare the Ingredients', 'Chef Bo → “Ingredients”: chọn đúng nguyên liệu.', [O('interact', 'ingredients', 1, 'Chuẩn bị nguyên liệu')]),
 Q('take_order', 'chapter_06', 'Take the Order', 'Chef Bo → “Orders”: nhận 6 order.', [O('interact', 'order', 6, 'Order đã nhận')]),

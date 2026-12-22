@@ -136,7 +136,7 @@ C.play = (sc, opt = {}) => {
     fade(0, skipped ? 350 : 1); try { cam.resetFX(); } catch (e) {}
     clearInterval(wd); clearTimeout(unblack); window.removeEventListener('error', onErr); window.removeEventListener('unhandledrejection', onErr);
     // trả camera về người chơi
-    cam.setZoom(fitZ()); cam.centerOn(hero.x, hero.y - 30); cam.startFollow(hero, false, .12, .12);
+    try { cam.setZoom(fitZ()); cam.centerOn(hero.x, hero.y - 30); cam.startFollow(hero, false, .12, .12); } catch (e) {}   // rời vùng giữa phim: camera đã bị hủy
     el.classList.remove('in'); el.classList.add('out'); titleEl.classList.remove('on'); capEl.classList.remove('on');
     app.classList.remove('tc-cine');
     setTimeout(() => { el.remove(); C.on = false; }, 1100);

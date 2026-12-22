@@ -98,3 +98,6 @@
   #farm-app button,#farm-app #toast{transition:none}
   #farm-app .tc-cap,#farm-app .tc-title,#farm-app .tc-bar,#farm-app .tc-vig{transition:none}
 }
+/* nút có màu trong hộp thoại: chữ đậm màu, không bóng (trước đây chữ kem trên nền kem, khó đọc) */
+#farm-app #mBtns button.ok,#farm-app #mBtns button.no,#farm-app #mBtns button.back{text-shadow:none;color:#203326}
+#farm-app #mBtns button.ok{background:#b8edbd}#farm-app #mBtns button.no{background:#f6cfc4;color:#6e1f14}

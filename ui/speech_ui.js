@@ -6,9 +6,10 @@ const P = EF.Speech = {};
 const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
 const synth = window.speechSynthesis;
 let rec = null;
-P.canSpeak = !!(synth && window.SpeechSynthesisUtterance);
+P.canSpeak = true;   // có giọng thu sẵn hoặc giọng trình duyệt
+const canTTS = !!(synth && window.SpeechSynthesisUtterance);
 P.canListen = !!Rec;
-if (P.canSpeak) synth.getVoices();   // một số trình duyệt nạp danh sách giọng trễ
+if (canTTS) synth.getVoices();   // một số trình duyệt nạp danh sách giọng trễ
 
 // Giọng từng nhân vật: g = 'f' nữ / 'm' nam / '' tùy máy · pitch = cao độ · rate = tốc độ.
 // Giọng thật lấy từ máy người chơi; Edge có giọng "Natural" truyền cảm nhất.
@@ -18,6 +19,7 @@ const CAST = {
   mia:     { g:'f', pitch:1.12, rate:1.0 },   // nhanh nhẹn ngoài chợ
   daisy:   { g:'f', pitch:1.18, rate:.95 },
   hai:     { g:'m', pitch:.85,  rate:.9 },    // người sông nước, trầm
+  guide:   { g:'m', pitch:.92,  rate:.95 },   // Chú Tư: hướng dẫn viên hồn hậu
   moss:    { g:'m', pitch:.7,   rate:.78 },   // cụ già, chậm rãi
   grandpa: { g:'m', pitch:.75,  rate:.8 },
   chef:    { g:'m', pitch:.95,  rate:1.0 },
@@ -37,7 +39,7 @@ const voices = () => {
   if (!en.length) return { f:[], m:[], all:[] };   // chưa nạp xong: lần sau thử lại
   return (pool = { f:en.filter(v => gOf(v) === 'f'), m:en.filter(v => gOf(v) === 'm'), all:en });
 };
-if (P.canSpeak && synth.addEventListener) synth.addEventListener('voiceschanged', () => { pool = null; });
+if (canTTS && synth.addEventListener) synth.addEventListener('voiceschanged', () => { pool = null; });
 const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
 // mỗi nhân vật luôn giữ một giọng; cùng giới tính thì chia giọng khác nhau nếu máy có nhiều giọng
 P.cast = (who, key) => {
@@ -49,9 +51,21 @@ P.cast = (who, key) => {
   return { voice:v, gender:v ? gOf(v) : '', pitch:Math.max(.1, Math.min(2, c.pitch + off)), rate:c.rate };
 };
 
+// Giọng thu sẵn (Gemini TTS, tools/gen_voice.js): audio/voice/manifest.json ánh xạ câu → file mp3.
+// Không có file / không tải được thì dùng giọng của trình duyệt.
+let man = null, clip = null;
+P.speed = 1.2;   // giọng thu sẵn hơi chậm → phát nhanh hơn 20% (giữ nguyên cao độ)
+if (window.fetch) fetch('audio/voice/manifest.json').then(r => r.ok ? r.json() : null).then(j => { man = j; }).catch(() => {});
+const clipOf = (text, who, key) => { if (!man) return null; const f = man[hash((who || '~' + (key || '')) + '|' + text)]; return f ? 'audio/voice/' + f : null; };
+
 // say(câu, mã nhân vật, khóa cho khách lạ)
 P.say = (text, who, key) => {
-  if (!P.canSpeak) return;
+  const url = clipOf(text, who, key);
+  if (url) { P.stop(); const a = clip = new Audio(url); a.playbackRate = P.speed; a.play().catch(() => { if (clip === a) { clip = null; speak(text, who, key); } }); return; }
+  speak(text, who, key);
+};
+const speak = (text, who, key) => {
+  if (!canTTS) return;
   P.stop();
   const c = P.cast(who, key);
   // bỏ emoji, ký hiệu để máy không đọc thành tiếng; "..." thành nhịp ngắt
@@ -82,8 +96,9 @@ P.listen = h => {
 P.listening = () => !!rec;
 P.finish = () => { if (rec) rec.stop(); };   // dừng ghi nhưng vẫn lấy kết quả
 P.stop = () => {                             // hủy hẳn cả đọc lẫn ghi
+  if (clip) { clip.pause(); clip = null; }
   if (rec) { const r = rec; rec = null; r.abort(); }
-  if (P.canSpeak) synth.cancel();
+  if (canTTS) synth.cancel();
 };
 
 // So câu nói được với các câu lựa chọn (bỏ dấu câu, hoa/thường) → chỉ số lựa chọn hoặc -1

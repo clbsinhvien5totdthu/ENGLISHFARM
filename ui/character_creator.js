@@ -72,7 +72,7 @@ EF.UI.characterCreator = opts => new Promise(res => {
     const box = document.querySelector('#farm-app #mText'), nm = box.querySelector('#ccName');
     nm.addEventListener('input', () => { name = nm.value; });
     ['keydown', 'keyup', 'keypress'].forEach(k => nm.addEventListener(k, e => e.stopPropagation()));
-    box.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    box.querySelector('.cc').onclick = e => { const b = e.target.closest('button'); if (!b) return;   // gắn vào .cc, không gắn vào #mText dùng chung (nếu không, hộp thoại sau vẫn dính)
       if (b.dataset.k) app[b.dataset.k] = +b.dataset.i; else if (b.dataset.p) app.pronouns = b.dataset.p;
       else if (b.dataset.a) { const i = app.acc.indexOf(b.dataset.a); if (i >= 0) app.acc.splice(i, 1); else app.acc.push(b.dataset.a); } else return;
       const keep = nm.value; name = keep; render(); };

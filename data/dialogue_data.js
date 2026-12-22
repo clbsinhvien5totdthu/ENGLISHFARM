@@ -109,6 +109,16 @@ def('moss_friend', { speaker:'moss', name:'Elder Moss 🧙', chapter:'chapter_05
   T('A bilingual book to show our home to the world. Do you want these first pages?', 'Một cuốn sổ song ngữ để giới thiệu quê hương ra thế giới. Con muốn nhận những trang đầu này không?', [['Yes, please. I will take care of them.', 'Vâng ạ. Cháu sẽ giữ gìn chúng.', 2], ['Yes. Thank you.', 'Vâng. Cảm ơn cụ.', 1], ['No, give them to the cat.', 'Không, đưa cho con mèo.', 0]])
 ]);
 
+// Tràm Chim: kể chuyện đàn sếu (số liệu khớp TC_TOUR trong game.js)
+def('tc_cranes', { speaker:'guide', name:'Chú Tư 🎙️', chapter:'chapter_05', tag:'crane_voice', clue:'crane_page', turnsGoal:6 }, [
+  T('Foreign visitors ask me about the cranes, but my English is not good. Can you help me?', 'Khách nước ngoài hỏi chú về sếu, mà tiếng Anh của chú không giỏi. Cháu giúp chú nhé?', [['Of course. Let us practise together.', 'Dĩ nhiên ạ. Chú cháu mình cùng luyện nhé.', 2], ['Yes. I try.', 'Vâng. Cháu thử.', 1], ['The bus is late.', 'Xe buýt tới trễ.', 0]]),
+  T('I am a visitor now. What is that tall bird?', 'Giờ chú đóng vai khách. Con chim cao kia là gì?', [['It is a sarus crane. It has a red head and long legs.', 'Đó là sếu đầu đỏ. Nó có cái đầu đỏ và đôi chân dài.', 2], ['A big bird. Red head.', 'Chim lớn. Đầu đỏ.', 1], ['It is a chicken soup.', 'Nó là món súp gà.', 0]]),
+  T('When can I see the cranes here?', 'Khi nào tôi có thể thấy sếu ở đây?', [['They come in the dry season to look for food in the wetland.', 'Chúng về vào mùa khô để tìm thức ăn ở vùng đất ngập nước.', 2], ['Dry season, I think.', 'Mùa khô, mình nghĩ vậy.', 1], ['Under my bed.', 'Dưới gầm giường mình.', 0]]),
+  T('Are there many cranes now?', 'Bây giờ còn nhiều sếu không?', [['No. There were more than one thousand in 1998, but only nine in 2017.', 'Không. Năm 1998 có hơn một nghìn con, nhưng năm 2017 chỉ còn chín con.', 2], ['Sorry, I forgot the number. There were many before, but not now.', 'Xin lỗi, mình quên con số. Trước đây có nhiều, giờ thì không.', 1], ['Yes, they drive cars.', 'Có, chúng lái xe hơi.', 0]]),
+  T('That is sad. Why did they leave?', 'Buồn quá. Vì sao chúng bỏ đi?', [['Because the water and the grass changed, so they lost their food.', 'Vì mực nước và đồng cỏ thay đổi, nên chúng mất nguồn thức ăn.', 2], ['No food here.', 'Ở đây không có thức ăn.', 1], ['Because they like pizza.', 'Vì chúng thích pizza.', 0]]),
+  T('What can visitors do to help?', 'Khách tham quan có thể làm gì để giúp?', [['Please walk softly, do not litter, and share this story with your friends.', 'Xin hãy đi nhẹ, đừng xả rác, và kể câu chuyện này cho bạn bè.', 2], ['Be quiet, please.', 'Xin giữ yên lặng.', 1], ['Shout at the birds.', 'Hét vào lũ chim.', 0]])
+]);
+
 // ---------- Chương 6 ----------
 def('chef_dish', { speaker:'chef', name:'Chef Bo 🍲', chapter:'chapter_06', kind:'describe', tag:'dish_intro', turnsGoal:6 }, [
   T('Let us introduce sour fish soup to our guests. How do you start?', 'Ta giới thiệu canh chua cá cho khách. Bạn mở đầu thế nào?', [['This is sour fish soup, a local dish from our village.', 'Đây là canh chua cá, món địa phương của làng mình.', 2], ['Fish soup.', 'Canh cá.', 1], ['This is a shoe.', 'Đây là chiếc giày.', 0]]),
@@ -171,6 +181,7 @@ def('open_tour', { speaker:'daisy', name:'Guest 🎟️', chapter:'chapter_08', 
   T('Can you show me around the garden?', 'Bạn dẫn tôi tham quan khu vườn được không?', [['Of course. Please follow me. First, let us see the flowers.', 'Dĩ nhiên. Mời đi theo mình. Trước tiên ta xem những loài hoa.', 2], ['Follow me.', 'Đi theo mình.', 1], ['No garden.', 'Không có vườn.', 0]]),
   T('What is this flower?', 'Hoa này là gì?', [['It is a lotus. It has delicate petals and a sweet fragrance.', 'Đó là hoa sen. Nó có cánh mỏng và hương thơm ngọt.', 2], ['A lotus. Beautiful.', 'Hoa sen. Đẹp.', 1], ['It is a bicycle.', 'Nó là xe đạp.', 0]]),
   T('And what lives in the river?', 'Còn dưới sông có gì?', [['Many fish live there. They swim near the surface in the morning.', 'Nhiều loài cá sống ở đó. Chúng bơi gần mặt nước vào buổi sáng.', 2], ['Fish. Many.', 'Cá. Nhiều.', 1], ['Only cars.', 'Chỉ có xe hơi.', 0]]),
+  T('I heard a story about red-headed cranes. Is it true?', 'Tôi có nghe chuyện về sếu đầu đỏ. Có thật không?', [['Yes. They live in Tram Chim, and we want to protect their home.', 'Có. Chúng sống ở Tràm Chim, và bọn mình muốn bảo vệ ngôi nhà của chúng.', 2], ['Yes. Beautiful birds.', 'Có. Chim đẹp lắm.', 1], ['No, they are shoes.', 'Không, chúng là đôi giày.', 0]]),
   T('The people here seem very friendly.', 'Người ở đây có vẻ rất thân thiện.', [['Thank you. Our community loves to share its stories.', 'Cảm ơn. Cộng đồng bọn mình thích chia sẻ câu chuyện.', 2], ['Thank you.', 'Cảm ơn.', 1], ['No, they are angry.', 'Không, họ đang giận.', 0]])
 ]);
 def('open_final', { speaker:'grandpa', name:'Guest 🎟️', chapter:'chapter_08', kind:'describe', tag:'open_final', pass:.5, free:true }, [

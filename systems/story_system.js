@@ -78,7 +78,8 @@ const ACT = {
     { ch:4, label:'📝 Nature Notes — mô tả vật chưa biết tên', run:b => dlg('moss_notes', b)() },
     { ch:4, label:'🌧️ Weather Alert — thông báo mưa, chỉ chỗ trú', run:b => dlg('moss_weather', b)() },
     { ch:4, label:'🌿 Protect the Wetlands — chọn phương án bảo vệ', run:b => dlg('moss_protect', b)() },
-    { ch:4, label:'👴 The Old Friend — hỏi về Grandpa', run:b => dlg('moss_friend', b)() }
+    { ch:4, label:'👴 The Old Friend — hỏi về Grandpa', run:b => dlg('moss_friend', b)() },
+    { ch:4, label:'🦢 The Missing Page — đường tới Tràm Chim', run:b => H().talk(EF.TRAMCHIM.road, b), need:() => Q().isDone('old_friend'), lock:'Hãy hỏi Cụ Mộc về Grandpa trước.' }
   ],
   chef: [
     { ch:5, label:'🧂 Prepare the Ingredients', run:b => EF.Act.ingredients(b) },
