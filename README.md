@@ -95,3 +95,13 @@ Nguồn PNG: `img/mekong/` → chạy `python tools/pack_mekong.py` để ghi l�
 - Trước khi kể xong chỉ có 3 con sếu (`TC_STAY`). Kể xong: `TramChim.cranesReturn()` cho đàn sếu bay về, bật cờ `tc.cranes`, trao manh mối `crane_page`. Đây là cảnh hư cấu; số liệu thật nằm trong `TC_TOUR`.
 - Giọng nói: `ui/speech_ui.js` (🔊 Nghe, 🎤 Nói). File thu sẵn ở `audio/voice/`, sinh bằng `node tools/gen_voice.js` (cần ffmpeg và biến môi trường GEMINI_API_KEY; không đưa khóa vào repo). Câu chưa có file thì dùng giọng trình duyệt.
 - Bản đồ thế giới (nút MAP): `ui/world_map.js` + `ui/world_map.css`. Vùng khai báo ở `REG`, đường nối ở `ROAD`, vật trang trí ở `SPR`.
+
+## Từ 23/12/2026 — Làng sống động: chào hỏi, tình bạn, trò nghe, album, lễ hội đèn
+- **Dân làng chào bạn** bằng bong bóng tiếng Anh (có dịch) theo giờ và thời tiết, kèm biểu cảm nhỏ. Câu chào: `EF.GREET` trong `data/life_data.js`.
+- **Tim tình bạn, quà, chuyện riêng**: mỗi người tối đa 5 tim, mỗi ngày tặng 1 món. Phải chọn đúng câu tiếng Anh khi tặng. Đủ 1 tim và 3 tim thì mở chuyện riêng. Code: `systems/village_life.js`.
+- **Trò nghe**: Chú Hai đọc tên cá (Hồ Trăng), Chef Bo gọi nguyên liệu (thị trấn). Nghe trước, bấm 👁 mới hiện chữ. Code: `systems/listening_games.js`.
+- **Album ảnh Tràm Chim**: nút 📷 (phím P) ở Tràm Chim, 8 chủ đề, viết hoặc nói một câu tiếng Anh tả ảnh, chấm 1–3 sao bằng từ khóa (không chấm ngữ pháp). Ảnh lưu trong save trên máy. Code: `systems/photo_album.js`.
+- **Việc hôm nay và huy hiệu**: nút 📅 (phím T), 3 việc mỗi ngày trong game, 18 huy hiệu, chuỗi ngày chơi thật. Code: `systems/daily_badges.js`.
+- **Lễ hội đèn lồng** sau trang cuối của cốt truyện: viết điều ước lên đèn, mỗi chiếc đèn còn lại là một từ đã học, chạm để nghe. Code: `systems/lantern_festival.js`. Chạy thử nhanh trong console: `EF.Festival.play()`.
+- **Âm thanh vùng**: thêm tiếng chợ, chuông gió, ve, mái chèo; bước chân trên nước, bùn và gỗ.
+- Dữ liệu mới nằm trong `S.life`; bản lưu cũ tự thêm mục này khi mở.

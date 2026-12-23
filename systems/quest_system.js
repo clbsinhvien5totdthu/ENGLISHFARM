@@ -15,7 +15,7 @@ Q.clue = id => { const s = st(); if (s.clues.indexOf(id) >= 0) return false; s.c
 Q.hasClue = id => st().clues.indexOf(id) >= 0;
 // sự kiện từ game.js: emit('harvest', {id}) ...
 Q.emit = (type, p) => {
-  p = p || {};
+  p = p || {}; if (EF.Daily && /^(harvest|plant|catch)$/.test(type)) EF.Daily.track(type);   // nhiệm vụ mỗi ngày
   switch (type) {
     case 'harvest': Q.stat('harvest'); if (p.id) Q.add('harvestKinds', p.id); break;
     case 'plant': Q.stat('plant'); break;

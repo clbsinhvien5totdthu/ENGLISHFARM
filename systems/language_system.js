@@ -29,6 +29,7 @@ L.answer = (en, kind, ok, src) => {
   r.last = day();
   const sk = lang().skillScores; sk[kind] = sk[kind] || { ok:0, n:0 }; sk[kind].n++; if (ok) sk[kind].ok++;
   if (ok) {
+    if (EF.Daily && !/^dialogue:/.test(src || '')) EF.Daily.track('word');
     r.c++;
     if (kind === 'use') r.use++;
     if (r.st === 0) r.st = 1;                         // nhận diện đúng → Mầm

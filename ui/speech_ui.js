@@ -9,6 +9,7 @@ let rec = null;
 P.canSpeak = true;   // có giọng thu sẵn hoặc giọng trình duyệt
 const canTTS = !!(synth && window.SpeechSynthesisUtterance);
 P.canListen = !!Rec;
+P.ready = () => canTTS && voices().all.length > 0;   // máy có giọng đọc tiếng Anh
 if (canTTS) synth.getVoices();   // một số trình duyệt nạp danh sách giọng trễ
 
 // Giọng từng nhân vật: g = 'f' nữ / 'm' nam / '' tùy máy · pitch = cao độ · rate = tốc độ.

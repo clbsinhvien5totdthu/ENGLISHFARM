@@ -49,7 +49,7 @@ St.finale = () => {
       H().modal('✍️ Trang cuối', `<b>“Now, tell them your story.”</b><br>Hãy viết <b>từ hoặc câu quan trọng nhất</b> với bạn (bằng tiếng Anh).<textarea id="efFinal" rows="3" maxlength="160" placeholder="My most important word is..."></textarea>`, [
         { label:'Lưu vào Sổ Vườn Từ 📖', fn:() => { const t = document.querySelector('#farm-app #efFinal'); const v = t ? t.value.trim() : ''; if (!v) return;
           const S = H().S(); S.story.finalWords = (S.story.finalWords || []).concat([v]); H().save(); H().closeModal();
-          H().modal('🏮 Hết cốt truyện chính', `<div class="sent">“${esc(v)}”</div><b>${esc(EF.CLOSING)}</b><br><small>Bạn vẫn tiếp tục chơi tự do: nông trại, Sổ Vườn Từ và ôn tập luôn ở đây.</small>`, [{ label:'Tiếp tục chơi 🌾', fn:H().closeModal }]); } }]);
+          H().modal('🏮 Hết cốt truyện chính', `<div class="sent">“${esc(v)}”</div><b>${esc(EF.CLOSING)}</b><br><small>Bạn vẫn tiếp tục chơi tự do: nông trại, Sổ Vườn Từ và ôn tập luôn ở đây.</small>`, [{ label:'🏮 Tới lễ hội đèn lồng', cls:'ok', fn:() => EF.Festival.play() }, { label:'Tiếp tục chơi 🌾', fn:H().closeModal }]); } }]);
       const t = document.querySelector('#farm-app #efFinal'); if (t) { ['keydown', 'keyup', 'keypress'].forEach(k => t.addEventListener(k, e => e.stopPropagation())); t.focus(); }
     });
   } });
@@ -109,14 +109,18 @@ const ACT = {
 St.activities = npc => (ACT[npc] || []).filter(a => St.index() >= a.ch);
 // mở menu NPC; nếu không có hoạt động cốt truyện thì chạy tương tác thường (fallback)
 St.npcMenu = (npc, fallback, title) => {
-  const acts = St.activities(npc);
-  if (!acts.length || St.finished() && npc !== 'dinh' && npc !== 'sam') return fallback ? fallback() : null;
-  const back = () => St.npcMenu(npc, fallback, title);
+  const back = () => St.npcMenu(npc, fallback, title), over = St.finished() && npc !== 'dinh' && npc !== 'sam';
+  const acts = over ? [] : St.activities(npc), extra = EF.Life ? EF.Life.menu(npc, back) : [], pal = EF.GIFTS && EF.GIFTS[npc];   // extra: chuyện riêng, tặng quà, trò nghe
+  if (!acts.length && !extra.length) return fallback ? fallback() : null;
+  if (pal) { H().snd('chat'); EF.Life.talked(npc); }
   const btns = acts.map(a => ({ label:a.label, off:false, fn:() => { if (a.need && !a.need()) { H().toast(a.lock || 'Chưa mở'); H().snd('error'); return; } a.run(back); } }));
-  if (fallback) btns.push({ label:'💬 Trò chuyện thường', fn:() => { H().closeModal(); fallback(); } });
+  const own = { emma:'🎓 Vào học với cô Emma', lily:'🛒 Mua hạt giống, cây giống', mia:'🛋️ Xem đồ trang trí', chef:'🍞 Mua đồ ăn', hai:H().S().rod ? '🐟 Bán cá cho Chú Hai' : '🎣 Hỏi mượn cần câu' }[npc] || '💬 Trò chuyện thường';
+  if (fallback) btns[acts.length ? 'push' : 'unshift']({ label:own, fn:() => { H().closeModal(); fallback(); } });
+  btns.push(...extra);
   btns.push({ label:'Đóng', fn:H().closeModal });
   const ch = St.chapter(), nm = EF.NPCS[npc] || { name:npc, icon:'💬', want:'' };
-  H().modal(`${nm.icon} ${title || nm.name}`, `<b>“Hi! Can you help me today?”</b><span class="qchip">${ch ? '📌 Chương ' + ch.no + ' · ' + ch.title + '<em>' + St.goal() + '</em>' : 'Cốt truyện chính đã hoàn thành — bạn vẫn luyện tập tự do.'}</span>`, btns);
+  const ln = pal && !acts.length ? EF.Life.line(npc) : null;
+  H().modal(`${nm.icon} ${title || nm.name}`, (ln ? `<b>“${esc(ln[0])}”</b><br>${esc(ln[1])}` : '<b>“Hi! Can you help me today?”</b>') + (pal ? '<br>' + EF.Life.bar(npc) : '') + (ln ? '' : `<span class="qchip">${ch ? '📌 Chương ' + ch.no + ' · ' + ch.title + '<em>' + St.goal() + '</em>' : 'Cốt truyện chính đã hoàn thành — bạn vẫn luyện tập tự do.'}</span>`), btns, false, pal ? npc : undefined);
 };
 })();
 // ----- Prologue: The Freeze → Sam hỏi đường → Emma trao Sổ Vườn Từ -----

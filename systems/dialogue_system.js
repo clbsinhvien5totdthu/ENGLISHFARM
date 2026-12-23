@@ -89,11 +89,12 @@ DS.complete = sess => {
   Object.keys(ws).forEach(w => { if (ws[w] === 2) { const x = L.answer(w, 'use', true, 'dialogue:' + d.id); learned.push([w, x.to]); } else L.seen(w, 'dialogue:' + d.id); });
   r.words = learned;
   if (r.success) {
+    if (EF.Daily) EF.Daily.track('dialogue');
     r.flags.forEach(f => EF.Quest.flag(f));
     if (d.kind === 'interact' || d.kind === 'describe' || d.kind === 'deliver' || d.kind === 'dialogue_success') EF.Quest.add(d.kind + ':' + d.tag, d.id);
     if (d.clue) EF.Quest.clue(d.clue);
     if (d.reward) { S.coins += d.reward.coins || 0; if (d.reward.exp) H.gainExp(d.reward.exp); }
-    S.relationships = S.relationships || {}; if (d.speaker) S.relationships[d.speaker] = (S.relationships[d.speaker] || 0) + 1;
+    S.relationships = S.relationships || {}; if (d.speaker) { if (EF.Life && EF.GIFTS[d.speaker]) EF.Life.add(d.speaker, 1); else S.relationships[d.speaker] = (S.relationships[d.speaker] || 0) + 1; }
     H.gainExp(6 + r.stars * 3); H.snd('levelup');
   } else { H.snd('wrong'); }
   H.save(); H.hud();

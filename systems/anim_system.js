@@ -108,7 +108,7 @@
   };
 
   // bụi / cỏ bay / nước bắn dưới chân mỗi bước
-  const DUST = { stepGrass: [0x8cc14f, 0x6ea13a], step: [0xc9a577, 0xb08a5a], stepStone: [0xc8c8c8, 0x9c9c9c] };
+  const DUST = { stepGrass: [0x8cc14f, 0x6ea13a], step: [0xc9a577, 0xb08a5a], stepWater: [0x9fd4ff, 0xe4f6ff], stepMud: [0x6b4a2b, 0x8a6238], stepStone: [0xc8c8c8, 0x9c9c9c] };
   A.dust = function (sc, x, y, kind, dir) {
     const rain = A.raining(), cols = rain && kind !== 'wood' ? [0x9fd4ff, 0xcfe9ff] : DUST[kind]; if (!cols) return;
     for (let i = 0; i < 3; i++) {

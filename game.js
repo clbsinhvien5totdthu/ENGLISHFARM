@@ -394,6 +394,7 @@ const SND = {
   oink:  () => { vox(220, .1, 150, .06, 0, 700); vox(210, .1, 150, .05, .15, 700); noise(.08, 1200, 'bandpass', .04, .27); },
   gobble: () => { for (let i = 0; i < 4; i++) vox(430 - i * 15, .07, 300, .035, i * .09, 1100, 25); }
 };
+if (EF.Life) EF.Life.sounds({ SND, tone, noise, vox });   // tiếng riêng từng vùng (systems/village_life.js)
 const snd = n => { try { if (SND[n]) SND[n](); } catch (e) {} };
 // âm thanh khu Tràm Chim (systems/tramchim_audio.js): tiếng nước, chim, sếu, nhạc sáo trúc + đàn tranh
 if (window.TC_AUDIO) { TC_AUDIO.init({ AU, au }); TC_AUDIO.register(SND); }
@@ -426,6 +427,7 @@ function ambientEvent(sc) {
   if (INDOOR(key)) { if (key === 'Home' && r < .5) snd('crackle'); return; }
   if (key === 'TramChim' && window.TC_AUDIO && TC_AUDIO.ready) { if (!TC_AUDIO.busy) TC_AUDIO.event(moodNow(), rain, snd); return; }
   if (rain) { if (key === 'Lake' && r < .3) snd('frog'); else if (r < .5) snd('drip'); return; }
+  if (EF.Life && EF.Life.ambient(sc, h, rain)) return;
   const night = h >= 19.7 || h < 6, dusk = h >= 17 && h < 19.7, wet = key === 'Lake' || key === 'Farm' || key === 'TramChim';
   if (night) { snd(r < .5 ? 'cricket' : r < .7 ? 'owl' : wet ? 'frog' : 'cricket'); return; }
   if (dusk) { snd(r < .45 ? 'cricket' : r < .65 ? 'bird' : r < .8 && wet ? 'frog' : r < .85 ? 'owl' : 'bird2'); return; }
@@ -470,7 +472,7 @@ function startMusic() { bgmSync(); }
 function modal(title, html, btns, keep, who) {
   const card = $('.card'), top = keep ? card.scrollTop : 0;
   open = true;
-  card.classList.remove('shop', 'wmap');
+  card.classList.remove('shop', 'wmap', 'wide');
   card.classList.toggle('talk', !!(EF.Pixel && EF.Pixel.fill($('#mPortrait'), title, who)));   // có chân dung NPC → khung trò chuyện kiểu Stardew
   $('#mTitle').textContent = title;
   $('#mText').innerHTML = html;
@@ -486,7 +488,7 @@ function modal(title, html, btns, keep, who) {
   });
   $('#modal').hidden = false; document.getElementById('farm-app').classList.add('inmodal');
   card.scrollTop = top;
-  if (!keep) { const first = box.querySelector('button:not(:disabled)'); if (first) first.focus(); }
+  if (!keep) { const first = box.querySelector('button:not(:disabled)'); if (first) first.focus({ preventScroll:true }); }
 }
 function closeModal() { open = false; $('#modal').hidden = true; document.getElementById('farm-app').classList.remove('inmodal'); }
 function toast(t) {
@@ -526,7 +528,7 @@ function dayText() {
   d.classList.toggle('late', clk >= 1320); skyIcons();
 }
 function hud() {
-  dayText(); storyCheck();
+  dayText(); storyCheck(); if (EF.Daily) EF.Daily.paint();
   $('#coins').textContent = S.coins;
   $('#lvl').textContent = 'Lv ' + S.lvl;
   $('#lvBadge').innerHTML = '<i>LV</i>' + S.lvl;
@@ -1212,6 +1214,11 @@ class Base extends Phaser.Scene {
   stepKind() {
     const k = this.scene.key, p = this.player;
     if (INDOOR(k)) return 'wood';
+    if (k === 'Town' && p.x > 1168 && p.x < 1304) return 'wood';   // cầu gỗ
+    if (k === 'TramChim' && this.rows) {   // ván gỗ · nước nông · bùn
+      const c = (this.rows[Math.floor((p.y + 8) / 32)] || '')[Math.floor(p.x / 32)];
+      return c === '=' ? 'wood' : c === '-' || c === 'o' || c === 'w' ? 'stepWater' : c === 'm' || c === 'r' ? 'stepMud' : 'stepGrass';
+    }
     if (k === 'Town') return Math.random() < .6 ? 'stepStone' : 'step';
     if (k === 'Lake' && p.x > 600 && p.y > 262) return 'wood';
     return 'stepGrass';
@@ -1390,6 +1397,7 @@ class Base extends Phaser.Scene {
     if (!this._swayed) { this._swayed = true; this.swayTrees(); }
     ambience(this.scene.key, time);
     EF_ANIM.update(this, time, delta);
+    if (EF.Life) EF.Life.update(this, time, delta);   // bong bóng chào hỏi, biểu cảm NPC
     if (!this.move(time, delta)) return;
     this.edge();
     this.interact();
@@ -1640,7 +1648,7 @@ class Farm extends Base {
   }
 
   doAct(c) {
-    if (c.t === 'plot') this.plot(c.i); else if (c.t === 'mail') this.mail(); else if (c.t === 'bin') binUI(); else if (c.t === 'emma') { if (!turnIn('Farm:emma')) emma(); } else this.go('Home');
+    if (c.t === 'plot') this.plot(c.i); else if (c.t === 'mail') this.mail(); else if (c.t === 'bin') binUI(); else if (c.t === 'emma') { if (!turnIn('Farm:emma')) EF.Story.npcMenu('emma', emma, 'Teacher Emma'); } else this.go('Home');
   }
 
   plot(i) {
@@ -2175,8 +2183,7 @@ class Forest extends Base {
 
   talkMoss() {
     if (turnIn('Forest:moss')) return;
-    if (EF.Story.activities('moss').length) return EF.Story.npcMenu('moss', () => this.mossChat(), 'Cụ Mộc · Elder Moss');
-    return this.mossChat();
+    return EF.Story.npcMenu('moss', () => this.mossChat(), 'Cụ Mộc · Elder Moss');
   }
   mossChat() {
     snd('chat');
@@ -2494,7 +2501,7 @@ class TramChim extends Base {
 
   // Chú Tư: menu chủ đề → từng trang lời kể → đố vui
   tour() {
-    S.tcTour = S.tcTour || {}; S.tcTalk = S.day; snd('chat');
+    S.tcTour = S.tcTour || {}; S.tcTalk = S.day; snd('chat'); EF.Life.talked('guide');
     const n = TC_TOUR.filter(t => S.tcTour[t.id]).length;
     // cốt truyện chương 5 (mở lại để luyện sau khi xong)
     const btns = EF.Story.index() < 4 ? [] : [{ label:(EF.Quest.isDone('voice_for_cranes') ? '✔ ' : '❗ ') + '🗣️ A Voice for the Cranes — kể chuyện đàn sếu', fn:() => {
@@ -2502,6 +2509,7 @@ class TramChim extends Base {
       EF.DialogueUI.run('tc_cranes', { onEnd: r => { if (r.success && !EF.Quest.hasFlag('tc.cranes')) this.cranesReturn(); else this.tour(); } });
     } }];
     TC_TOUR.forEach(t => btns.push({ label:(S.tcTour[t.id] ? '✔ ' : '') + t.icon + ' ' + t.title, fn:() => this.tourPage(t, 0) }));
+    btns.push(...EF.Life.menu('guide', () => this.tour()));
     btns.push({ label:'❓ Đố vui cùng Chú Tư', fn:() => this.quiz(0, 0) }, { label:'🎬 Xem lại phim Tràm Chim', fn:() => { closeModal(); this.cutscene(); } }, { label:'Đóng', fn:closeModal });
     modal('Chú Tư · Hướng dẫn viên', `<b>“Welcome to Tram Chim National Park!”</b><br>(Chào mừng đến Vườn quốc gia Tràm Chim!)<br>Chú là Tư, hướng dẫn viên ở đây. Cháu muốn nghe chú kể chuyện gì nào?<br><small>📖 Đã nghe ${n}/${TC_TOUR.length} câu chuyện · nghe xong lần đầu mỗi câu chuyện được +8 EXP</small>`, btns, false, 'guide');
   }
@@ -2708,7 +2716,8 @@ class Home extends Base {
   }
 }
 
-EF.host = { img:() => IMG, scene:() => activeScene(), invItems, holdSeed, bin:() => ({ n:binCount(), v:binValue() }), S:() => S, modal, closeModal, toast, snd, gainExp, save, hud, use, talk, rewardSeed, sico, crop, maxSt, LESSON, B2_LEVEL, oldWordBook };
+EF.host = { clk:() => clk, wx:wxNow, isOpen:() => open, modalHidden:() => $('#modal').hidden, cine:v => { open = v; CINE.on = v; }, fish:() => FISH,
+  giftItems:() => listItems(S.inv), takeItem:x => { const b = S.inv[x.k]; if (!(b[x.id] > 0)) return false; if (--b[x.id] <= 0) delete b[x.id]; save(); return true; }, img:() => IMG, scene:() => activeScene(), invItems, holdSeed, bin:() => ({ n:binCount(), v:binValue() }), S:() => S, modal, closeModal, toast, snd, gainExp, save, hud, use, talk, rewardSeed, sico, crop, maxSt, LESSON, B2_LEVEL, oldWordBook };
 ['Lang', 'Quest', 'Story', 'Dialogue', 'Inventory'].forEach(k => EF[k].init(EF.host));
 let game;
 // Vòng lặp Phaser chạy trong requestAnimationFrame: chỉ một lỗi JS ném ra trong update/create/tween là vòng lặp CHẾT
@@ -2768,6 +2777,7 @@ function pauseMenu() {
   const btns = [
     { label:'Tiếp tục', cls:'ok', fn:closeModal },
     { label:'📜 Nhiệm vụ', fn:() => { closeModal(); questLog(); } },
+    { label:'📅 Hôm nay · huy hiệu · bạn bè · album', fn:() => { closeModal(); snd('page'); EF.Daily.open(); } },
     { label:'📖 Sổ từ', fn:() => { closeModal(); snd('page'); wordBook(); } },
     { label:(AU.on ? '🔊 Tắt' : '🔇 Bật') + ' âm thanh', fn:() => { $('#sndBtn').click(); closeModal(); pauseMenu(); } },
     { label:(BGM.on ? '🎵 Tắt' : '🎵 Bật') + ' nhạc nền', fn:() => { BGM.on = !BGM.on; try { localStorage.setItem('efMusic', BGM.on ? '1' : '0'); } catch (e) {} bgmSync(); closeModal(); pauseMenu(); } }
@@ -2806,6 +2816,6 @@ window.addEventListener('keydown', e => {
   if (!open && (e.key === 'j' || e.key === 'J')) EF.UI.journal();
   if (/^[biBI]$/.test(e.key) && !e.ctrlKey && !e.metaKey) { if (open && EF.Inventory.isOpen() && !CINE.on) closeModal(); else if (!open) bag(); }
 });
-hud();
+hud(); EF.Daily.start();
 requestAnimationFrame(fxLoop);
 })();

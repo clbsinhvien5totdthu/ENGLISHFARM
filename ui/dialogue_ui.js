@@ -58,7 +58,7 @@ U.run = (id, opts) => {
     };
     const rub = sess.rubric();
     H().modal(v.name || d.name, histHtml() + npcHtml(v) + `<textarea id="efFree" rows="4" placeholder="Write your answer in English..." maxlength="400"></textarea>` + (SP().canListen ? `<small id="efMic">Bấm 🎤 Nói. Trình duyệt có thể gửi giọng nói lên máy chủ để nhận dạng.</small><br>` : '') + (rub.tip ? `<small>💡 ${esc(rub.tip)}</small>` : '<small>💡 Viết 1–2 câu, bám sát câu hỏi. Quên từ thì mô tả vòng hoặc hỏi lại.</small>'),
-      [{ label:'Gửi ✔', fn:() => { const t = document.querySelector('#farm-app #efFree'); const text = t ? t.value.trim() : ''; if (!text) return; hush();
+      [{ label:'Gửi ✔', fn:() => { const t = document.querySelector('#farm-app #efFree'); const text = t ? t.value.trim() : ''; if (!text) return; hush(); saidIt = spoken;
         if (spoken) {   // nói đúng một câu gợi ý → tính như chọn câu đó
           const i = SP().match(text, v.choices); if (i >= 0) return pick(i, v);
         }
@@ -70,7 +70,9 @@ U.run = (id, opts) => {
     const t = document.querySelector('#farm-app #efFree');
     if (t) { ['keydown', 'keyup', 'keypress'].forEach(k => t.addEventListener(k, e => e.stopPropagation())); if (!voice) t.focus(); }
   };
+  let saidIt = false;   // câu này nói bằng micro → tính vào nhiệm vụ mỗi ngày
   const after = r => {
+    if (saidIt && !r.retry && EF.Daily) EF.Daily.track('speak'); saidIt = false;
     const mark = r.q === 2 ? '✅' : r.q === 1 ? '🟡' : '❌';
     if (r.retry) {
       if (r.reply) hist.push({ cls:'npc', html:`“${esc(r.reply)}”${showVi && r.replyVi ? `<br><small class="vi">${esc(r.replyVi)}</small>` : ''}` });
